@@ -7,7 +7,7 @@ cfd-reference-support: $(CFD_REFERENCE_SUPPORT_LIBS)
 $(abspath $(BUILD_DIR))/cfd-reference-support/%.dylib: scripts/%.c scripts/cfd_reference_test_support.py
 	@mkdir -p "$(@D)"
 	@test "$(UNAME_S)" = Darwin || { echo 'These reference support ABIs require macOS Accelerate'; exit 2; }
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 $(CFD_REFERENCE_SUPPORT_FLAGS) -Wall -Wextra -Werror -dynamiclib "$<" -framework Accelerate -o "$@"
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 $(CFD_REFERENCE_SUPPORT_FLAGS) -Wall -Wextra -Werror -dynamiclib "$<" -framework Accelerate -o "$@"
 
 
 test-cfd-reference-current: cfd-reference-support

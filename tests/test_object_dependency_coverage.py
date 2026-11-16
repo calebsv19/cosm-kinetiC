@@ -7,9 +7,9 @@ class ObjectDependencies(unittest.TestCase):
     def setUp(self):
         self.t=tempfile.TemporaryDirectory();self.addCleanup(self.t.cleanup);self.repo=Path(self.t.name).resolve()
         for d in ('scripts','make','src/render','src/tools/cli'):(self.repo/d).mkdir(parents=True,exist_ok=True)
-        for n in ('build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
+        for n in ('output_layout.py','build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
         for n in ('objects.mk','build-identity.mk'):shutil.copy2(ROOT/'make'/n,self.repo/'make'/n)
-        self.variables='.DEFAULT_GOAL := all\nBUILD_DIR=build\nSRC_DIR=src\nCC=clang\nCLANG=clang\nCFLAGS=-O0\nSRCS=src/common.c\nPHYSICS_SIM_HEADLESS_TOOL_SRC=src/tools/cli/headless.c\nPHYSICS_SIM_JOB_RUNNER_TOOL_SRC=src/tools/cli/runner.c\nSHAPE_MASK_TOOL_SRC=src/tools/cli/mask.c\nSHAPE_ASSET_TOOL_SRC=src/tools/cli/asset.c\nSHAPE_SANITY_TOOL_SRC=src/tools/cli/sanity.c\n'
+        self.variables='.DEFAULT_GOAL := all\nBUILD_DIR=build\nFISICS_BUILD_DIR=build/fisics\nSRC_DIR=src\nCC=clang\nCLANG=clang\nCFLAGS=-O0\nSRCS=src/common.c\nPHYSICS_SIM_HEADLESS_TOOL_SRC=src/tools/cli/headless.c\nPHYSICS_SIM_JOB_RUNNER_TOOL_SRC=src/tools/cli/runner.c\nSHAPE_MASK_TOOL_SRC=src/tools/cli/mask.c\nSHAPE_ASSET_TOOL_SRC=src/tools/cli/asset.c\nSHAPE_SANITY_TOOL_SRC=src/tools/cli/sanity.c\n'
         lines=(ROOT/'make/rules-build.mk').read_text().splitlines();i=lines.index('$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c');self.rule='\n'.join(lines[i:i+3])+'\n'
     def make(self):return subprocess.run(['make'],cwd=self.repo,env=ENV,capture_output=True,text=True,timeout=60)
     def fixture(self,target,source):

@@ -12,7 +12,7 @@ import tempfile
 import time
 import check_clean_root as cleanup_policy
 
-from check_clean_root import read_json
+from check_clean_root import read_json, build_witness
 from output_layout import no_symlinks, build_root, runtime_root, output_key
 
 ROOT_EXECUTABLES = frozenset((
@@ -98,6 +98,10 @@ def dependency_tokens(line):
     return tokens
 
 
+def dependency_target(path):
+    return Path(str(path)[:-len('.inputs.d')]) if str(path).endswith('.inputs.d') else path.with_suffix('.o')
+
+
 def dependency_syntax(repo,path,text):
     if '\x00' in text or any(ord(c)<32 and c not in '\n\t' for c in text):
         raise ValueError('Generated dependency control character')
@@ -109,7 +113,7 @@ def dependency_syntax(repo,path,text):
             raise ValueError('Invalid generated dependency rule')
         rules.append((tokens[0],tokens[2:]))
     absolute=lambda value:Path(os.path.abspath(repo/value))
-    if not rules or absolute(rules[0][0])!=path.with_suffix('.o') or not rules[0][1]:
+    if not rules or absolute(rules[0][0])!=dependency_target(path) or not rules[0][1]:
         raise ValueError('Generated dependency object identity mismatch')
     dependencies=set(rules[0][1])
     for target,values in rules[1:]:
@@ -130,25 +134,42 @@ def dependency_input_snapshot(repo,path,text, input_budget=None, input_witnesses
     if len(inputs)>10000:raise ValueError('Dependency input count bound exceeded')
     selected=[];total=0
     if input_budget is None:input_budget={'entries':0,'hash_bytes':0}
+    cache=input_budget.setdefault('verified_input_cache',{})
     for original in inputs:
         resolved=original.resolve(strict=True);info=resolved.stat()
         if not stat.S_ISREG(info.st_mode) or info.st_size>64*1024*1024:
             raise ValueError('Dependency input file bound exceeded')
         total+=info.st_size
         if total>256*1024*1024:raise ValueError('Dependency input aggregate byte bound exceeded')
-        input_budget['entries']+=1;input_budget['hash_bytes']+=2*info.st_size
+        expected=[info.st_dev,info.st_ino,info.st_mode,info.st_size,info.st_mtime_ns,info.st_ctime_ns]
+        cached=cache.get(str(resolved))
+        input_budget['entries']+=1
+        if cached is None or cached['identity']!=expected:
+            input_budget['hash_bytes']+=2*info.st_size
         if input_budget['entries']>INPUT_PASS_MAX_ENTRIES or input_budget['hash_bytes']>INPUT_PASS_MAX_HASH_BYTES:
             raise ValueError('Dependency input complete-pass budget exceeded')
-        expected=[info.st_dev,info.st_ino,info.st_mode,info.st_size,info.st_mtime_ns,info.st_ctime_ns]
         selected.append((original,resolved,expected))
     rows=[];witnesses=[]
     for original,resolved,expected in selected:
-        row=fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=expected)
+        cached=cache.get(str(resolved))
+        row=cached if cached is not None and cached['identity']==expected else fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=expected)
         if original.resolve(strict=True)!=resolved:raise ValueError('Dependency input resolution changed')
         rows.append([str(original),str(resolved),row['sha256']]);witnesses.append((original,resolved,row))
     for original,resolved,row in witnesses:
-        if original.resolve(strict=True)!=resolved or fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=row['identity'])!=row:
+        cached=cache.get(str(resolved))
+        if cached is row:
+            fd=os.open(resolved,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            try:
+                current=os.fstat(fd)
+                identity=[current.st_dev,current.st_ino,current.st_mode,current.st_size,current.st_mtime_ns,current.st_ctime_ns]
+                if identity!=row['identity'] or build_witness(resolved.stat())!=build_witness(current):
+                    raise ValueError('Cached dependency input changed')
+            finally:os.close(fd)
+        elif fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=row['identity'])!=row:
             raise ValueError('Dependency input changed during complete snapshot')
+        if original.resolve(strict=True)!=resolved:
+            raise ValueError('Dependency input resolution changed during complete snapshot')
+        cache[str(resolved)]=row
     if input_witnesses is not None:input_witnesses.extend(witnesses)
     digest=hashlib.sha256(json.dumps(rows,separators=(',',':'),ensure_ascii=True).encode()).hexdigest()
     return {'schema':'physics_sim_dependency_inputs_v1','scope':'postcompiler_observation',
@@ -319,6 +340,7 @@ def validate_link_selection(selection):
 def link_input_snapshot(selection, budget=None, witnesses=None):
     validate_link_selection(selection)
     if budget is None: budget = {'entries':0,'hash_bytes':0}
+    cache = budget.setdefault('verified_link_input_cache', {})
     selected = []; total = 0; absent = []
     for name in selection['selected']:
         original = Path(name)
@@ -327,10 +349,13 @@ def link_input_snapshot(selection, budget=None, witnesses=None):
         if not stat.S_ISREG(info.st_mode) or info.st_size > 64*1024*1024:
             raise ValueError('Linker input file bound exceeded')
         total += info.st_size
-        budget['entries'] += 1; budget['hash_bytes'] += 2*info.st_size
+        expected = [info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+        cached = cache.get(str(resolved))
+        budget['entries'] += 1
+        if cached is None or cached['identity'] != expected:
+            budget['hash_bytes'] += 2*info.st_size
         if total > 256*1024*1024 or budget['entries'] > INPUT_PASS_MAX_ENTRIES or budget['hash_bytes'] > INPUT_PASS_MAX_HASH_BYTES:
             raise ValueError('Linker input aggregate budget exceeded')
-        expected = [info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
         selected.append((original,resolved,expected))
     for name in selection['absent']:
         original = Path(name); resolved = original.resolve()
@@ -340,12 +365,25 @@ def link_input_snapshot(selection, budget=None, witnesses=None):
         absent.append((original,resolved))
     rows = []; observed = []
     for original,resolved,expected in selected:
-        row = fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=expected)
+        cached = cache.get(str(resolved))
+        row = cached if cached is not None and cached['identity'] == expected else fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=expected)
         if original.resolve(strict=True) != resolved: raise LinkInputsChanged('Linker input resolution changed')
         rows.append([str(original),str(resolved),row['sha256']]); observed.append((original,resolved,row))
     for original,resolved,row in observed:
-        if original.resolve(strict=True) != resolved or fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=row['identity']) != row:
+        cached = cache.get(str(resolved))
+        if cached is row:
+            fd = os.open(resolved,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+            try:
+                current = os.fstat(fd)
+                identity = [current.st_dev,current.st_ino,current.st_mode,current.st_size,current.st_mtime_ns,current.st_ctime_ns]
+                if identity != row['identity'] or build_witness(resolved.stat()) != build_witness(current):
+                    raise LinkInputsChanged('Cached linker input changed')
+            finally: os.close(fd)
+        elif fingerprint(resolved,max_bytes=64*1024*1024,expected_identity=row['identity']) != row:
             raise LinkInputsChanged('Linker input changed during snapshot')
+        if original.resolve(strict=True) != resolved:
+            raise LinkInputsChanged('Linker input changed during snapshot')
+        cache[str(resolved)] = row
     for original,resolved in absent:
         if os.path.lexists(original) or original.resolve() != resolved:
             raise LinkInputsChanged('Linker absent input changed during snapshot')

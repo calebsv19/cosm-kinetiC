@@ -123,223 +123,227 @@ $(FISICS_TARGET): $(FISICS_OBJS) | $(FISICS_BUILD_DIR)
 
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/timer_hud/%.o: $(TIMER_HUD_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/timer_hud/%.o: $(TIMER_HUD_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/timer_hud_external/%.o: $(TIMER_HUD_DIR)/external/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/timer_hud_external/%.o: $(TIMER_HUD_DIR)/external/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/vk_renderer/%.o: $(VK_RENDERER_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/vk_renderer/%.o: $(VK_RENDERER_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/vk_runtime/%.o: $(VK_RUNTIME_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/vk_runtime/%.o: $(VK_RUNTIME_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/kit_workspace_authoring/%.o: $(KIT_WORKSPACE_AUTHORING_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/kit_workspace_authoring/%.o: $(KIT_WORKSPACE_AUTHORING_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_base/%.o: $(CORE_BASE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_base/%.o: $(CORE_BASE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_io/%.o: $(CORE_IO_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_io/%.o: $(CORE_IO_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_data/%.o: $(CORE_DATA_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_data/%.o: $(CORE_DATA_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_pack/%.o: $(CORE_PACK_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_pack/%.o: $(CORE_PACK_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_scene/%.o: $(CORE_SCENE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_scene/%.o: $(CORE_SCENE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_scene_compile/%.o: $(CORE_SCENE_COMPILE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_scene_compile/%.o: $(CORE_SCENE_COMPILE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_scene_view/%.o: $(CORE_SCENE_VIEW_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_scene_view/%.o: $(CORE_SCENE_VIEW_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_mesh_asset/%.o: $(CORE_MESH_ASSET_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_mesh_asset/%.o: $(CORE_MESH_ASSET_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_mesh_preview/%.o: $(CORE_MESH_PREVIEW_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_mesh_preview/%.o: $(CORE_MESH_PREVIEW_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_object/%.o: $(CORE_OBJECT_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_object/%.o: $(CORE_OBJECT_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_units/%.o: $(CORE_UNITS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_units/%.o: $(CORE_UNITS_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_viewport2d/%.o: $(CORE_VIEWPORT2D_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(BUILD_DIR)/core_screen_pick/%.o: $(CORE_SCREEN_PICK_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_viewport2d/%.o: $(CORE_VIEWPORT2D_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+
+$(FISICS_BUILD_DIR)/core_screen_pick/%.o: $(CORE_SCREEN_PICK_DIR)/src/%.c
+	@mkdir -p $(dir $@)
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_pane/%.o: $(CORE_PANE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_pane/%.o: $(CORE_PANE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_sim/%.o: $(CORE_SIM_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_sim/%.o: $(CORE_SIM_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_theme/%.o: $(CORE_THEME_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_theme/%.o: $(CORE_THEME_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_font/%.o: $(CORE_FONT_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_font/%.o: $(CORE_FONT_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/core_headless_job/%.o: $(CORE_HEADLESS_JOB_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/core_headless_job/%.o: $(CORE_HEADLESS_JOB_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/kit_viz/%.o: $(KIT_VIZ_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/kit_viz/%.o: $(KIT_VIZ_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/kit_render/%.o: $(KIT_RENDER_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/kit_render/%.o: $(KIT_RENDER_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/kit_pane/%.o: $(KIT_PANE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/kit_pane/%.o: $(KIT_PANE_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 $(BUILD_DIR)/kit_ui/%.o: $(KIT_UI_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) -MD -MP -c $< -o $@
 
 $(FISICS_BUILD_DIR)/kit_ui/%.o: $(KIT_UI_DIR)/src/%.c
 	@mkdir -p $(dir $@)
-	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
+	FISICS_MAX_PROCS=0 python3 -B scripts/atomic_output.py --fisics-dependencies -- $(FISICS) $(FISICS_FLAGS) $(FISICS_CFLAGS) $(FISICS_COMPILE_FLAGS) -c $< -o $@
 
 # Imported bundle publication uses Apple's exclusive rename API. Keep the
 # extension scoped to this translation unit under the POSIX consumer flags.

@@ -73,4 +73,19 @@ class LinkIdentity(unittest.TestCase):
         selection={'schema':'physics_sim_link_selection_v1','linker_version':'ld','selected':[str(large)],'absent':[]}
         with patch('build_outputs.fingerprint',side_effect=AssertionError('hash before bounds')):
             with self.assertRaisesRegex(ValueError,'file bound'):link_input_snapshot(selection)
+    def test_cached_link_input_preserves_entry_and_hash_work_caps(self):
+        from unittest.mock import patch
+        import build_outputs
+        archive=self.repo/'bounded.a';archive.write_bytes(b'fixed input')
+        selection={'schema':'physics_sim_link_selection_v1','linker_version':'ld','selected':[str(archive)],'absent':[]}
+        budget={'entries':0,'hash_bytes':0}
+        with patch.object(build_outputs,'INPUT_PASS_MAX_HASH_BYTES',2*archive.stat().st_size):
+            first=link_input_snapshot(selection,budget)
+            with patch.object(build_outputs,'fingerprint',side_effect=AssertionError('duplicate hash')):
+                self.assertEqual(link_input_snapshot(selection,budget),first)
+                with patch.object(build_outputs,'INPUT_PASS_MAX_ENTRIES',2):
+                    with self.assertRaisesRegex(ValueError,'aggregate budget'):link_input_snapshot(selection,budget)
+            archive.write_bytes(archive.read_bytes())
+            with patch.object(build_outputs,'fingerprint',side_effect=AssertionError('hash before budget')):
+                with self.assertRaisesRegex(ValueError,'aggregate budget'):link_input_snapshot(selection,budget)
 if __name__=='__main__':unittest.main()

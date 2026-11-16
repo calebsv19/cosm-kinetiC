@@ -7,7 +7,7 @@ class ShapeLinkObjects(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.repo=Path(self.tmp.name).resolve()
         for d in ('scripts','make','src/tools/cli','src/import','src/app','vendor/timer/external'):(self.repo/d).mkdir(parents=True)
-        for n in ('build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
+        for n in ('output_layout.py','build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
         for n in ('objects.mk','build-identity.mk'):shutil.copy2(ROOT/'make'/n,self.repo/'make'/n)
         self.cjson=self.repo/'vendor/timer/external/cJSON.c';self.header=self.cjson.with_name('value.h');self.cjson.write_text('#include "value.h"\nint helper(void){return VALUE;}\n');self.header.write_text('#define VALUE 1\n')
         (self.repo/'src/tools/cli/mask.c').write_text('int helper(void); int main(void){return helper();}\n')
@@ -27,7 +27,7 @@ class ShapeLinkObjects(unittest.TestCase):
         (self.repo/'src/import/shape_asset_output.c').write_text('#include \"output.h\"\nint asset_output_value(void){return ASSET_OUTPUT_VALUE;}\n')
         (self.repo/'src/import/asset_input.h').write_text('#define ASSET_INPUT_VALUE 0\n')
         (self.repo/'src/import/shape_asset_input.c').write_text('#include "asset_input.h"\nint asset_input_value(void){return ASSET_INPUT_VALUE;}\n')
-        self.variables='.DEFAULT_GOAL := all\nBUILD_DIR=build\nSRC_DIR=src\nUNAME_S='+('Darwin' if sys.platform=='darwin' else 'Linux')+'\nCC=clang\nCLANG=clang\nCFLAGS=-O0\nTIMER_HUD_DIR=vendor/timer\nTIMER_HUD_EXTERNAL_SRCS=vendor/timer/external/cJSON.c\nSHAPE_SHARED_SRCS=vendor/timer/external/cJSON.c\nSHAPE_MASK_TOOL_SRC=src/tools/cli/mask.c\nSHAPE_ASSET_TOOL_SRC=src/tools/cli/asset.c\nSHAPE_MASK_TOOL_BIN=build/bin/mask\nSHAPE_ASSET_TOOL_BIN=build/bin/asset\n'
+        self.variables='.DEFAULT_GOAL := all\nBUILD_DIR=build\nFISICS_BUILD_DIR=build/fisics\nSRC_DIR=src\nUNAME_S='+('Darwin' if sys.platform=='darwin' else 'Linux')+'\nCC=clang\nCLANG=clang\nCFLAGS=-O0\nTIMER_HUD_DIR=vendor/timer\nTIMER_HUD_EXTERNAL_SRCS=vendor/timer/external/cJSON.c\nSHAPE_SHARED_SRCS=vendor/timer/external/cJSON.c\nSHAPE_MASK_TOOL_SRC=src/tools/cli/mask.c\nSHAPE_ASSET_TOOL_SRC=src/tools/cli/asset.c\nSHAPE_MASK_TOOL_BIN=build/bin/mask\nSHAPE_ASSET_TOOL_BIN=build/bin/asset\n'
         (self.repo/'Makefile').write_text(self.variables+'include make/objects.mk\nall: $(SHAPE_MASK_TOOL_BIN) $(SHAPE_ASSET_TOOL_BIN)\n'+rule('$(BUILD_DIR)/%.o','make/rules-build.mk')+rule('$(BUILD_DIR)/timer_hud_external/%.o','make/rules-build.mk')+rule('$(SHAPE_MASK_TOOL_BIN)','make/rules-tools.mk')+rule('$(SHAPE_ASSET_TOOL_BIN)','make/rules-tools.mk')+'include make/build-identity.mk\n-include $(DEPS)\n')
     def make(self):
         row=subprocess.run(['make'],cwd=self.repo,env=ENV,capture_output=True,text=True,timeout=60);self.assertEqual(row.returncode,0,row.stdout+row.stderr);return row

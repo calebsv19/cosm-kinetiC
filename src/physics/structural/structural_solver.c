@@ -155,7 +155,10 @@ static void add_frame_gravity_loads(const StructuralScene *scene,
         float gravity_strength
             FISICS_DIM(acceleration)
             FISICS_UNIT(meter_per_second_squared) = scene->gravity_strength;
-        if (!scene->gravity_enabled || fabsf(gravity_strength) < 1e-6f) return;
+        const float gravity_threshold
+            FISICS_DIM(acceleration)
+            FISICS_UNIT(meter_per_second_squared) = 1e-6f;
+        if (!scene->gravity_enabled || fabsf(gravity_strength) < gravity_threshold) return;
     }
 
     for (size_t e = 0; e < scene->edge_count; ++e) {

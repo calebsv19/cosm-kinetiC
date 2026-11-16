@@ -9,7 +9,7 @@ class Dependencies(unittest.TestCase):
     def setUp(self):
         self.t=tempfile.TemporaryDirectory();self.addCleanup(self.t.cleanup);self.repo=Path(self.t.name).resolve()
         for d in ('scripts','make','src'):(self.repo/d).mkdir()
-        for n in ('build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
+        for n in ('output_layout.py','build_identity.py','build_outputs.py','clean_outputs.py','check_clean_root.py','atomic_output.py','build_owner.py','tool_probe.py'):shutil.copy2(ROOT/'scripts'/n,self.repo/'scripts'/n)
         shutil.copy2(ROOT/'make/build-identity.mk',self.repo/'make/build-identity.mk')
         lines=(ROOT/'make/rules-build.mk').read_text().splitlines();i=lines.index('$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c')
         (self.repo/'src/probe.c').write_text('#include "value.h"\nint value(void){return VALUE;}\n');(self.repo/'src/value.h').write_text('#define VALUE 1\n')
@@ -77,9 +77,20 @@ class Dependencies(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'input file bound'):build_outputs.dependency_input_snapshot(self.repo,self.dep,text)
             self.assertEqual(hash_file.call_count,0)
 
+    def test_cached_input_still_charges_complete_pass_entry_budget(self):
+        text='build/probe.o: src/probe.c\n';budget={'entries':0,'hash_bytes':0}
+        with patch.object(build_outputs,'INPUT_PASS_MAX_ENTRIES',1):
+            build_outputs.dependency_input_snapshot(self.repo,self.dep,text,budget)
+            with self.assertRaisesRegex(ValueError,'complete-pass budget'):
+                build_outputs.dependency_input_snapshot(self.repo,self.dep,text,budget)
+
     def test_complete_input_pass_budget_holds_before_late_closure_hash(self):
         text='build/probe.o: src/probe.c\n';budget={'entries':0,'hash_bytes':0};size=(self.repo/'src/probe.c').stat().st_size
         with patch.object(build_outputs,'INPUT_PASS_MAX_HASH_BYTES',2*size):build_outputs.dependency_input_snapshot(self.repo,self.dep,text,budget)
+        with patch.object(build_outputs,'INPUT_PASS_MAX_HASH_BYTES',2*size),patch.object(build_outputs,'fingerprint',wraps=build_outputs.fingerprint) as hash_file:
+            build_outputs.dependency_input_snapshot(self.repo,self.dep,text,budget)
+            self.assertEqual(hash_file.call_count,0)
+        source=self.repo/'src/probe.c';source.write_bytes(source.read_bytes())
         with patch.object(build_outputs,'INPUT_PASS_MAX_HASH_BYTES',2*size),patch.object(build_outputs,'fingerprint',wraps=build_outputs.fingerprint) as hash_file:
             with self.assertRaisesRegex(ValueError,'complete-pass budget'):build_outputs.dependency_input_snapshot(self.repo,self.dep,text,budget)
             self.assertEqual(hash_file.call_count,0)

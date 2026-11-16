@@ -39,22 +39,14 @@ CORE_THEME_DIR := $(SHARED_ROOT)/core/core_theme
 CORE_FONT_DIR := $(SHARED_ROOT)/core/core_font
 CORE_HEADLESS_JOB_DIR := $(SHARED_ROOT)/core/core_headless_job
 
-ifeq ($(wildcard $(CORE_HEADLESS_JOB_DIR)/include/core_headless_job.h),)
-CORE_HEADLESS_JOB_DIR := $(SHARED_WORKSPACE_DIR)/core/core_headless_job
-endif
 
-ifeq ($(wildcard $(CORE_SCENE_VIEW_DIR)/include/core_scene_view.h),)
-CORE_SCENE_VIEW_DIR := $(SHARED_WORKSPACE_DIR)/core/core_scene_view
-endif
 
-ifeq ($(wildcard $(CORE_SCREEN_PICK_DIR)/include/core_screen_pick.h),)
-CORE_SCREEN_PICK_DIR := $(SHARED_WORKSPACE_DIR)/core/core_screen_pick
-endif
 
-ifeq ($(wildcard $(CORE_MESH_ASSET_DIR)/include/core_mesh_asset.h),)
-CORE_MESH_ASSET_DIR := $(SHARED_WORKSPACE_DIR)/core/core_mesh_asset
-endif
 
-ifeq ($(wildcard $(CORE_MESH_PREVIEW_DIR)/include/core_mesh_preview.h),)
-CORE_MESH_PREVIEW_DIR := $(SHARED_WORKSPACE_DIR)/core/core_mesh_preview
+
+# Exact reviewed inputs apply to default and explicit development roots.
+shared_input_quote = '$(subst ','"'"',$(1))'
+SHARED_INPUT_ADMISSION := $(shell python3 -B scripts/l4_shared_inputs.py --shared-root $(call shared_input_quote,$(SHARED_ROOT)) && echo admitted)
+ifneq ($(lastword $(SHARED_INPUT_ADMISSION)),admitted)
+$(error Shared input selection does not match the reviewed snapshot)
 endif

@@ -18,15 +18,15 @@ shape_import_tool: shape_mask_tool
 
 $(BUILD_DIR)/tools/vf2d_pack/%.o: %.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(VF2D_PACK_TOOL_CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(VF2D_PACK_TOOL_CFLAGS) -MD -MP -c $< -o $@
 
 $(BUILD_DIR)/tools/vf2d_dataset/%.o: %.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(VF2D_DATASET_TOOL_CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(VF2D_DATASET_TOOL_CFLAGS) -MD -MP -c $< -o $@
 
 $(BUILD_DIR)/tools/physics_trace/%.o: %.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(PHYSICS_TRACE_TOOL_CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(PHYSICS_TRACE_TOOL_CFLAGS) -MD -MP -c $< -o $@
 
 $(VF2D_PACK_TOOL_BIN): $(VF2D_PACK_TOOL_OBJS)
 	python3 -B scripts/atomic_output.py $(LINK_PROVENANCE_FLAG) -- $(CC) $(VF2D_PACK_TOOL_CFLAGS) -o $@ $(VF2D_PACK_TOOL_OBJS)
@@ -45,7 +45,7 @@ $(PHYSICS_SIM_JOB_RUNNER_TOOL_BIN): $(PHYSICS_SIM_JOB_RUNNER_TOOL_OBJ) $(PHYSICS
 
 $(BUILD_DIR)/tools/emitter_diag/%.o: %.c
 	@mkdir -p $(dir $@)
-	python3 -B scripts/atomic_output.py -- $(CC) $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_CFLAGS) -MMD -MP -c $< -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_CFLAGS) -MD -MP -c $< -o $@
 
 $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_BIN): $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_OBJS)
 	python3 -B scripts/atomic_output.py $(LINK_PROVENANCE_FLAG) -- $(CC) $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_CFLAGS) -o $@ $(RUNTIME_SCENE_EMITTER_DIAG_TOOL_OBJS) $(JSON_LIBS) -lm
@@ -159,12 +159,12 @@ test-agent-session: physics_sim_session_worker
 
 .PHONY: test-agent-session test-session-observation
 test-session-observation: $(PHYSICS_SIM_HEADLESS_WORKER_OBJS)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $(BUILD_DIR)/session_observation_test tests/session_observation_test.c $^ $(HEADLESS_WORKER_LIBS)
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $(BUILD_DIR)/session_observation_test tests/session_observation_test.c $^ $(HEADLESS_WORKER_LIBS)
 	$(BUILD_DIR)/session_observation_test
 
 .PHONY: test-solver-qualification test-agent-qualification
 test-solver-qualification: $(PHYSICS_SIM_HEADLESS_WORKER_OBJS)
-	python3 -B scripts/atomic_output.py -- $(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $(BUILD_DIR)/solver_qualification_test tests/solver_qualification_test.c $^ $(HEADLESS_WORKER_LIBS)
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) $(CFLAGS) $(CPPFLAGS) $(LDFLAGS) -o $(BUILD_DIR)/solver_qualification_test tests/solver_qualification_test.c $^ $(HEADLESS_WORKER_LIBS)
 	$(BUILD_DIR)/solver_qualification_test
 
 test-agent-qualification: physics_sim_session_worker
@@ -173,7 +173,7 @@ test-agent-qualification: physics_sim_session_worker
 .PHONY: test-cfd-channel test-agent-channel
 test-cfd-channel:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_channel_test tests/cfd_channel_test.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_channel_test tests/cfd_channel_test.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_channel_test
 
 test-agent-channel: physics_sim_session_worker
@@ -182,7 +182,7 @@ test-agent-channel: physics_sim_session_worker
 .PHONY: test-cfd-mac2d
 test-cfd-mac2d:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_test tests/cfd_mac2d_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_test tests/cfd_mac2d_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_test
 
 .PHONY: test-agent-mac2d
@@ -206,37 +206,37 @@ test-cfd-mac2d-manufactured:
 .PHONY: test-cfd-surface-force
 test-cfd-surface-force:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_surface_force_test tests/cfd_surface_force_test.c src/app/cfd_surface_force.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_surface_force_test tests/cfd_surface_force_test.c src/app/cfd_surface_force.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_surface_force_test
 
 .PHONY: test-cfd-mac2d-obstacle
 test-cfd-mac2d-obstacle:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_obstacle_test tests/cfd_mac2d_obstacle_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_obstacle_test tests/cfd_mac2d_obstacle_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_obstacle_test
 
 .PHONY: test-cfd-mac2d-obstacle-step
 test-cfd-mac2d-obstacle-step:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_obstacle_step_test tests/cfd_mac2d_obstacle_step_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_obstacle_step_test tests/cfd_mac2d_obstacle_step_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_obstacle_step_test
 
 .PHONY: test-cfd-mac2d-boundary-pressure
 test-cfd-mac2d-boundary-pressure:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_boundary_pressure_test tests/cfd_mac2d_boundary_pressure_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_boundary_pressure_test tests/cfd_mac2d_boundary_pressure_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_boundary_pressure_test
 
 .PHONY: test-cfd-mac2d-force-accuracy
 test-cfd-mac2d-force-accuracy:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_force_accuracy_test tests/cfd_mac2d_force_accuracy_test.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_force_accuracy_test tests/cfd_mac2d_force_accuracy_test.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_force_accuracy_test
 
 .PHONY: test-cfd-open2d
 test-cfd-open2d:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_test tests/cfd_open2d_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_test tests/cfd_open2d_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm
 	$(BUILD_DIR)/cfd_open2d_test
 
 .PHONY: qualify-cfd-mac2d-force
@@ -252,7 +252,7 @@ test-agent-cfd-lab: physics_sim_session_worker
 .PHONY: test-cfd-open2d-exit
 test-cfd-open2d-exit:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_test tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_test tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
 	$(BUILD_DIR)/cfd_open2d_exit_test
 	$(BUILD_DIR)/cfd_open2d_exit_test 32
 	$(BUILD_DIR)/cfd_open2d_exit_test 32 .001
@@ -260,25 +260,25 @@ test-cfd-open2d-exit:
 .PHONY: test-cfd-mac2d-corner
 test-cfd-mac2d-corner:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_corner_test tests/cfd_mac2d_corner_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_mac2d_corner_test tests/cfd_mac2d_corner_test.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_mac2d_corner_test
 
 .PHONY: test-cfd-open2d-obstacle
 test-cfd-open2d-obstacle:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_obstacle_test tests/cfd_open2d_obstacle_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_obstacle_test tests/cfd_open2d_obstacle_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_open2d_obstacle_test
 
 .PHONY: test-cfd-open2d-budget
 test-cfd-open2d-budget:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_budget_test tests/cfd_open2d_budget_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_budget_test tests/cfd_open2d_budget_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm
 	$(BUILD_DIR)/cfd_open2d_budget_test
 
 .PHONY: test-cfd-open2d-exit-centered
 test-cfd-open2d-exit-centered:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -DCFD_OPEN2D_VERIFY_CENTERED -DCFD_OPEN2D_VERIFY_COPY_OUTLET -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_centered tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -DCFD_OPEN2D_VERIFY_CENTERED -DCFD_OPEN2D_VERIFY_COPY_OUTLET -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_centered tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
 	$(BUILD_DIR)/cfd_open2d_exit_centered 24
 	$(BUILD_DIR)/cfd_open2d_exit_centered 32
 	$(BUILD_DIR)/cfd_open2d_exit_centered 32 .001
@@ -286,20 +286,20 @@ test-cfd-open2d-exit-centered:
 .PHONY: test-cfd-momentum-flux
 test-cfd-momentum-flux:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_momentum_flux_test tests/cfd_momentum_flux_test.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_momentum_flux_test tests/cfd_momentum_flux_test.c -lm
 	$(BUILD_DIR)/cfd_momentum_flux_test
 
 .PHONY: test-cfd-open2d-exit-donor
 test-cfd-open2d-exit-donor:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -DCFD_OPEN2D_VERIFY_DONOR -DCFD_OPEN2D_VERIFY_COPY_OUTLET -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_donor tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -DCFD_OPEN2D_VERIFY_DONOR -DCFD_OPEN2D_VERIFY_COPY_OUTLET -Iinclude -o $(BUILD_DIR)/cfd_open2d_exit_donor tests/cfd_open2d_exit_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_budget.c -lm
 	$(BUILD_DIR)/cfd_open2d_exit_donor 24
 	$(BUILD_DIR)/cfd_open2d_exit_donor 32
 
 .PHONY: test-cfd-open2d-reference
 test-cfd-open2d-reference:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_reference_test tests/cfd_open2d_reference_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_reference_test tests/cfd_open2d_reference_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_open2d_reference_test 16
 	$(BUILD_DIR)/cfd_open2d_reference_test 32
 	$(BUILD_DIR)/cfd_open2d_reference_test 64
@@ -307,7 +307,7 @@ test-cfd-open2d-reference:
 .PHONY: test-cfd-open2d-force-check
 test-cfd-open2d-force-check:
 	@mkdir -p $(BUILD_DIR)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_force_check_test tests/cfd_open2d_force_check_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Wpedantic -Iinclude -o $(BUILD_DIR)/cfd_open2d_force_check_test tests/cfd_open2d_force_check_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c src/app/cfd_open2d_force_check.c src/app/cfd_mac2d_force_check.c src/app/cfd_mac2d.c src/app/cfd_channel.c -lm
 	$(BUILD_DIR)/cfd_open2d_force_check_test
 
 .PHONY: test-agent-open2d
@@ -322,61 +322,61 @@ test-cfd-run-acceptance: physics_sim_session_worker
 	python3 -B tests/test_agent_open2d.py
 
 test-cfd-masked-energy:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_masked_energy_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_masked_energy_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_masked_energy_test.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_masked_energy_test
 	$(BUILD_DIR)/cfd_masked_energy_test
 
 .PHONY: test-cfd-masked-energy-transient
 test-cfd-masked-energy-transient:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_masked_energy_transient.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_masked_energy_transient
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_masked_energy_transient.c src/app/cfd_open2d_budget.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_masked_energy_transient
 	$(BUILD_DIR)/cfd_masked_energy_transient
 
 .PHONY: test-cfd-pressure-guess
 test-cfd-pressure-guess:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Iinclude -DCFD_OPEN2D_VERIFY_COLD_PRESSURE -Dcfd_open2d_init=cold_init -Dcfd_open2d_step=cold_step -Dcfd_open2d_set_obstacle=cold_obstacle -Dcfd_open2d_destroy=cold_destroy -c src/app/cfd_open2d.c -o $(BUILD_DIR)/cfd_open2d_cold.o
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_pressure_guess_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c $(BUILD_DIR)/cfd_open2d_cold.o -lm -o $(BUILD_DIR)/cfd_pressure_guess_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Iinclude -DCFD_OPEN2D_VERIFY_COLD_PRESSURE -Dcfd_open2d_init=cold_init -Dcfd_open2d_step=cold_step -Dcfd_open2d_set_obstacle=cold_obstacle -Dcfd_open2d_destroy=cold_destroy -c src/app/cfd_open2d.c -o $(BUILD_DIR)/cfd_open2d_cold.o
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_pressure_guess_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c $(BUILD_DIR)/cfd_open2d_cold.o -lm -o $(BUILD_DIR)/cfd_pressure_guess_test
 	$(BUILD_DIR)/cfd_pressure_guess_test
 
 .PHONY: test-cfd-pressure-scaling
 test-cfd-pressure-scaling:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Iinclude -DCFD_OPEN2D_GRID_LIMIT=128 -DCFD_OPEN2D_VERIFY_UNPRECONDITIONED -Dcfd_open2d_init=plain_init -Dcfd_open2d_step=plain_step -Dcfd_open2d_set_obstacle=plain_obstacle -Dcfd_open2d_destroy=plain_destroy -c src/app/cfd_open2d.c -o $(BUILD_DIR)/cfd_open2d_plain.o
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude -DCFD_OPEN2D_GRID_LIMIT=128 tests/cfd_pressure_scaling_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c $(BUILD_DIR)/cfd_open2d_plain.o -lm -o $(BUILD_DIR)/cfd_pressure_scaling_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Iinclude -DCFD_OPEN2D_GRID_LIMIT=128 -DCFD_OPEN2D_VERIFY_UNPRECONDITIONED -Dcfd_open2d_init=plain_init -Dcfd_open2d_step=plain_step -Dcfd_open2d_set_obstacle=plain_obstacle -Dcfd_open2d_destroy=plain_destroy -c src/app/cfd_open2d.c -o $(BUILD_DIR)/cfd_open2d_plain.o
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude -DCFD_OPEN2D_GRID_LIMIT=128 tests/cfd_pressure_scaling_test.c src/app/cfd_open2d.c src/app/cfd_pressure_mg.c $(BUILD_DIR)/cfd_open2d_plain.o -lm -o $(BUILD_DIR)/cfd_pressure_scaling_test
 	$(BUILD_DIR)/cfd_pressure_scaling_test
 
 .PHONY: test-cfd-pressure-mg
 test-cfd-pressure-mg:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_pressure_mg_test.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_pressure_mg_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Iinclude tests/cfd_pressure_mg_test.c src/app/cfd_pressure_mg.c -lm -o $(BUILD_DIR)/cfd_pressure_mg_test
 	$(BUILD_DIR)/cfd_pressure_mg_test
 
 .PHONY: test-cfd-refined-mesh test-cfd-refined-diffusion
 test-cfd-refined-mesh:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_mesh_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_mesh_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_mesh_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_mesh_test
 	$(BUILD_DIR)/cfd_refined_mesh_test
 
 test-cfd-refined-diffusion:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_diffusion_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_diffusion_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_diffusion_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_diffusion_test
 	$(BUILD_DIR)/cfd_refined_diffusion_test
 
 .PHONY: test-cfd-refined-projection
 test-cfd-refined-projection:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_projection_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_projection_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_projection_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_projection_test
 	$(BUILD_DIR)/cfd_refined_projection_test
 
 .PHONY: test-cfd-refined-transient test-cfd-refined-transport test-cfd-refined-channel
 test-cfd-refined-transient:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_transient_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_transient_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_transient_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_transient_test
 	$(BUILD_DIR)/cfd_refined_transient_test
 
 test-cfd-refined-transport:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_transport_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_transport.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_transport_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_transport_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_transport.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_transport_test
 	$(BUILD_DIR)/cfd_refined_transport_test
 
 test-cfd-refined-channel:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_channel_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_channel_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_channel_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_channel_test
 	$(BUILD_DIR)/cfd_refined_channel_test
 
 .PHONY: probe-cfd-refined-flow-transient test-cfd-refined-mixed-coupling
 probe-cfd-refined-flow-transient:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_flow_transient_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_flow_transient_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_flow_transient_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_flow_transient_test
 	$(BUILD_DIR)/cfd_refined_flow_transient_test
 
 CFD_REFINED_REFERENCE_PYTHON ?= $(REFERENCE_TOOLS_DIR)/cfd-reference-venv/bin/python
@@ -391,25 +391,25 @@ test-cfd-refined-flow-transient: probe-cfd-refined-flow-transient
 
 .PHONY: test-cfd-refined-split-channel
 test-cfd-refined-split-channel:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -DCFD_REFINED_VERIFY_SPLIT -Iinclude tests/cfd_refined_channel_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_split_channel_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -DCFD_REFINED_VERIFY_SPLIT -Iinclude tests/cfd_refined_channel_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_split_channel_test
 	$(BUILD_DIR)/cfd_refined_split_channel_test
 
 .PHONY: test-cfd-refined-channel-units
 test-cfd-refined-channel-units:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_channel_units_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_channel_units_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_channel_units_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_channel_units_test
 	$(BUILD_DIR)/cfd_refined_channel_units_test
 
 .PHONY: test-cfd-refined-energy test-cfd-refined-obstacle-evolution probe-cfd-refined-obstacle
 test-cfd-refined-energy:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_energy_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_energy_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_energy_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_energy_test
 	$(BUILD_DIR)/cfd_refined_energy_test
 
 test-cfd-refined-obstacle-evolution:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_obstacle_evolution_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_obstacle_evolution_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_obstacle_evolution_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_transport.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_refined_channel.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_obstacle_evolution_test
 	$(BUILD_DIR)/cfd_refined_obstacle_evolution_test
 
 probe-cfd-refined-obstacle:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_obstacle_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_obstacle_test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_refined_obstacle_test.c src/app/cfd_refined_mesh.c src/app/cfd_refined_mesh_local.c src/app/cfd_refined_diffusion.c src/app/cfd_refined_mixed.c src/app/cfd_sparse_mg.c src/app/cfd_memory.c -lm -o $(BUILD_DIR)/cfd_refined_obstacle_test
 	$(BUILD_DIR)/cfd_refined_obstacle_test 8
 	$(BUILD_DIR)/cfd_refined_obstacle_test 16
 	$(BUILD_DIR)/cfd_refined_obstacle_test 32
@@ -970,27 +970,27 @@ test-cfd-reference3d-uniform-normal: cfd-reference-support
 # Optional pressure reconstruction diagnostic; original force defaults remain unchanged.
 .PHONY: test-cfd-obstacle3d-pressure-trace-api test-cfd-obstacle3d-pressure-trace-api-sanitize
 test-cfd-obstacle3d-pressure-trace-api:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_pressure_trace_api_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/contract
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_pressure_trace_api_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/contract
 	$(BUILD_DIR)/c3d-pressure-trace-api/contract
 test-cfd-obstacle3d-pressure-trace-api-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_pressure_trace_api_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/contract-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_pressure_trace_api_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/contract-sanitize
 	$(BUILD_DIR)/c3d-pressure-trace-api/contract-sanitize
 
 .PHONY: test-cfd-obstacle3d-pressure-trace-anisotropic test-cfd-obstacle3d-pressure-trace-anisotropic-sanitize
 test-cfd-obstacle3d-pressure-trace-anisotropic:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_pressure_trace_anisotropic_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/anisotropic
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_pressure_trace_anisotropic_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/anisotropic
 	$(BUILD_DIR)/c3d-pressure-trace-api/anisotropic
 test-cfd-obstacle3d-pressure-trace-anisotropic-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_pressure_trace_anisotropic_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/anisotropic-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_pressure_trace_anisotropic_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-pressure-trace-api/anisotropic-sanitize
 	$(BUILD_DIR)/c3d-pressure-trace-api/anisotropic-sanitize
 
 # Physical whole-field parameter laws of the stationary steady-Stokes backend.
 .PHONY: test-cfd-obstacle3d-material-scaling test-cfd-obstacle3d-material-scaling-sanitize
 test-cfd-obstacle3d-material-scaling:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_material_scaling_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-material-scaling/make-normal
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -Iinclude tests/cfd_obstacle3d_material_scaling_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-material-scaling/make-normal
 	$(BUILD_DIR)/c3d-material-scaling/make-normal
 test-cfd-obstacle3d-material-scaling-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_material_scaling_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-material-scaling/make-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_obstacle3d_material_scaling_test.c $(CFD_OBSTACLE3D_SRCS) -lm -o $(BUILD_DIR)/c3d-material-scaling/make-sanitize
 	$(BUILD_DIR)/c3d-material-scaling/make-sanitize
 
 .PHONY: test-cfd-periodic3d-unforced test-cfd-periodic3d-unforced-sanitize
@@ -1031,16 +1031,16 @@ PASSIVE3D_SRCS := src/app/cfd_passive3d.c src/app/cfd_cartesian3d.c src/app/cfd_
 PASSIVE3D_WORKER := $(BUILD_DIR)/passive-atmosphere/physics_sim_passive_worker
 export PHYSICS_SIM_PASSIVE_WORKER := $(abspath $(PASSIVE3D_WORKER))
 $(PASSIVE3D_WORKER): src/tools/physics_sim_passive_worker.c $(PASSIVE3D_SRCS) include/app/cfd_passive3d.h include/app/cfd_cartesian3d.h include/app/cfd_memory.h include/app/cfd_sparse_mg.h
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_passive_worker.c $(PASSIVE3D_SRCS) $(JSON_LIBS) -lm -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_passive_worker.c $(PASSIVE3D_SRCS) $(JSON_LIBS) -lm -o $@
 .PHONY: passive-atmosphere-worker
 passive-atmosphere-worker: $(PASSIVE3D_WORKER)
 
 .PHONY: test-passive-atmosphere-native test-passive-atmosphere-sanitize test-passive-atmosphere
 test-passive-atmosphere-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_passive3d_contract_test.c src/app/cfd_periodic3d.c $(PASSIVE3D_SRCS) -lm -o $(BUILD_DIR)/passive-atmosphere/contract-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_passive3d_contract_test.c src/app/cfd_periodic3d.c $(PASSIVE3D_SRCS) -lm -o $(BUILD_DIR)/passive-atmosphere/contract-test
 	$(BUILD_DIR)/passive-atmosphere/contract-test
 test-passive-atmosphere-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_passive3d_contract_test.c src/app/cfd_periodic3d.c $(PASSIVE3D_SRCS) -lm -o $(BUILD_DIR)/passive-atmosphere/contract-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_passive3d_contract_test.c src/app/cfd_periodic3d.c $(PASSIVE3D_SRCS) -lm -o $(BUILD_DIR)/passive-atmosphere/contract-sanitize
 	$(BUILD_DIR)/passive-atmosphere/contract-sanitize
 test-passive-atmosphere: $(PASSIVE3D_WORKER) test-passive-atmosphere-native
 	PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p test_passive_atmosphere.py -v
@@ -1054,15 +1054,15 @@ ATMOSPHERE3D_WORKER := $(BUILD_DIR)/evolving-atmosphere/physics_sim_atmosphere_w
 export PHYSICS_SIM_ATMOSPHERE_WORKER := $(abspath $(ATMOSPHERE3D_WORKER))
 ATMOSPHERE3D_HEADERS := src/app/cfd_open_atmosphere3d_rig.inc include/app/cfd_atmosphere3d.h include/app/cfd_periodic3d.h include/app/cfd_passive3d.h include/app/cfd_cartesian3d.h include/app/cfd_memory.h include/app/cfd_sparse_mg.h
 $(ATMOSPHERE3D_WORKER): src/tools/physics_sim_atmosphere_worker.c $(ATMOSPHERE3D_SRCS) $(ATMOSPHERE3D_HEADERS)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_atmosphere_worker.c $(ATMOSPHERE3D_SRCS) $(JSON_LIBS) -lm -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_atmosphere_worker.c $(ATMOSPHERE3D_SRCS) $(JSON_LIBS) -lm -o $@
 .PHONY: evolving-atmosphere-worker
 evolving-atmosphere-worker: $(ATMOSPHERE3D_WORKER)
 .PHONY: test-evolving-atmosphere-native test-evolving-atmosphere-sanitize test-evolving-atmosphere
 test-evolving-atmosphere-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_atmosphere3d_contract_test.c $(ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/evolving-atmosphere/contract-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_atmosphere3d_contract_test.c $(ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/evolving-atmosphere/contract-test
 	$(BUILD_DIR)/evolving-atmosphere/contract-test
 test-evolving-atmosphere-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_atmosphere3d_contract_test.c $(ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/evolving-atmosphere/contract-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_atmosphere3d_contract_test.c $(ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/evolving-atmosphere/contract-sanitize
 	$(BUILD_DIR)/evolving-atmosphere/contract-sanitize
 test-evolving-atmosphere: $(ATMOSPHERE3D_WORKER) test-evolving-atmosphere-native
 	PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -p test_evolving_atmosphere.py -v
@@ -1073,17 +1073,17 @@ test-coupled-atmosphere: $(ATMOSPHERE3D_WORKER)
 OPEN_ATMOSPHERE3D_SRCS := src/app/cfd_open_atmosphere3d.c src/app/cfd_single_window_room.c src/app/cfd_exterior_room.c src/app/cfd_open_atmosphere3d_box.c src/app/cfd_open_atmosphere3d_box_preconditioner.c src/app/cfd_open_atmosphere3d_lateral.c src/app/cfd_open_atmosphere3d_wind.c src/app/cfd_open_atmosphere3d_vent.c src/app/cfd_open_atmosphere3d_vent_pressure.c src/app/cfd_open_atmosphere3d_vent_balance.c src/app/cfd_open_atmosphere3d_weather.c $(PASSIVE3D_SRCS)
 .PHONY: test-open-atmosphere-native test-open-atmosphere-sanitize
 test-open-atmosphere-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_atmosphere3d_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/contract-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_atmosphere3d_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/contract-test
 	$(BUILD_DIR)/open-atmosphere/contract-test
 test-open-atmosphere-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_atmosphere3d_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/contract-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_atmosphere3d_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/contract-sanitize
 	$(BUILD_DIR)/open-atmosphere/contract-sanitize
 OPEN_ATMOSPHERE3D_WORKER := $(BUILD_DIR)/open-atmosphere/physics_sim_open_atmosphere_worker
 export PHYSICS_SIM_OPEN_ATMOSPHERE_WORKER := $(abspath $(OPEN_ATMOSPHERE3D_WORKER))
 OPEN_ATMOSPHERE_FORCING_IO_SRCS := src/tools/physics_sim_open_wind_io.c src/tools/physics_sim_open_weather_io.c
 INERT_OBJECT_IO_SRCS := src/tools/physics_sim_inert_io.c src/tools/physics_sim_inert_coupling.c src/tools/physics_sim_heated_face.c
 $(OPEN_ATMOSPHERE3D_WORKER): src/tools/physics_sim_viscous_wall_io.h src/app/cfd_open_viscous_wall.inc src/tools/physics_sim_field_packet_io.h src/tools/physics_sim_scalar_gust128_io.h src/tools/physics_sim_scalar_wake128_io.h src/tools/physics_sim_scalar_wake128_work_io.h src/tools/physics_sim_scalar_profile_io.h src/tools/physics_sim_inert_io.h src/tools/physics_sim_inert_coupling.h src/tools/physics_sim_heated_face.h $(OPEN_ATMOSPHERE_FORCING_IO_SRCS) $(INERT_OBJECT_IO_SRCS) src/tools/physics_sim_open_wind_io.h include/app/cfd_open_atmosphere3d_wind.h include/app/cfd_open_atmosphere3d_weather.h src/tools/physics_sim_open_weather_io.h include/app/cfd_single_window_room.h include/app/cfd_exterior_room.h src/tools/physics_sim_exterior_work30_io.h src/tools/physics_sim_open_atmosphere_worker.c src/tools/physics_sim_plume_qualification.h $(OPEN_ATMOSPHERE3D_SRCS) include/app/cfd_open_atmosphere3d.h $(wildcard src/app/cfd_open_atmosphere3d*.inc) $(ATMOSPHERE3D_HEADERS)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_open_atmosphere_worker.c $(OPEN_ATMOSPHERE_FORCING_IO_SRCS) $(INERT_OBJECT_IO_SRCS) $(OPEN_ATMOSPHERE3D_SRCS) $(JSON_LIBS) -lm -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude $(JSON_CFLAGS) src/tools/physics_sim_open_atmosphere_worker.c $(OPEN_ATMOSPHERE_FORCING_IO_SRCS) $(INERT_OBJECT_IO_SRCS) $(OPEN_ATMOSPHERE3D_SRCS) $(JSON_LIBS) -lm -o $@
 .PHONY: open-atmosphere-worker
 open-atmosphere-worker: $(OPEN_ATMOSPHERE3D_WORKER)
 .PHONY: test-open-atmosphere
@@ -1175,7 +1175,7 @@ test-native-job-pair-forward:
 COUPLING_CLOCK_SRCS := $(addprefix $(CORE_SIM_DIR)/src/,core_sim_time.c core_sim_schedule.c core_sim_exchange.c core_sim_progress.c)
 COUPLING_CLOCK_BIN := $(BUILD_DIR)/coupling/physics_sim_coupling_clock
 $(COUPLING_CLOCK_BIN): src/tools/physics_sim_coupling_clock.c $(COUPLING_CLOCK_SRCS) $(wildcard $(CORE_SIM_DIR)/include/*.h)
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(CORE_SIM_DIR)/include $(JSON_CFLAGS) src/tools/physics_sim_coupling_clock.c $(COUPLING_CLOCK_SRCS) $(JSON_LIBS) -o $@
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -I$(CORE_SIM_DIR)/include $(JSON_CFLAGS) src/tools/physics_sim_coupling_clock.c $(COUPLING_CLOCK_SRCS) $(JSON_LIBS) -o $@
 .PHONY: coupling-framework-worker
 coupling-framework-worker: $(COUPLING_CLOCK_BIN)
 
@@ -1187,40 +1187,40 @@ test-fire-fluid-framework: coupling-framework-worker evolving-atmosphere-worker
 
 .PHONY: test-open-lateral-native test-open-lateral-sanitize
 test-open-lateral-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_lateral_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/lateral-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_lateral_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/lateral-test
 	$(BUILD_DIR)/open-atmosphere/lateral-test
 test-open-lateral-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_lateral_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/lateral-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_lateral_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/lateral-sanitize
 	$(BUILD_DIR)/open-atmosphere/lateral-sanitize
 
 # Compact prescribed-source accuracy probe; no retained JSON request duplication.
 MATCHED_HEAT_SRCS := src/tools/physics_sim_matched_heat.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS))
 .PHONY: open-matched-heat-probe test-matched-heat-native test-matched-heat-sanitize
 open-matched-heat-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_matched_heat_probe.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_matched_heat_probe.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-probe
 test-matched-heat-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-test
 	$(BUILD_DIR)/open-atmosphere/matched-heat-test
 	$(BUILD_DIR)/open-atmosphere/matched-heat-test --fine-capacity
 test-matched-heat-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-heat-sanitize
 	$(BUILD_DIR)/open-atmosphere/matched-heat-sanitize
 	$(BUILD_DIR)/open-atmosphere/matched-heat-sanitize --fine-capacity
 .PHONY: open-accuracy-probe
 open-accuracy-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-probe
 .PHONY: open-full-grid-probe
 open-full-grid-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/full-grid-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/full-grid-probe
 .PHONY: open-full-grid-probe-sanitize
 open-full-grid-probe-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/full-grid-probe-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_open_accuracy.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/full-grid-probe-sanitize
 .PHONY: test-open-accuracy-native test-open-accuracy-sanitize
 test-open-accuracy-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_accuracy_test.c tests/cfd_open_heated_transport.c tests/cfd_open_shear_transport.c tests/cfd_open_momentum_transport.c tests/cfd_open_source_edge_transport.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_open_accuracy_test.c tests/cfd_open_heated_transport.c tests/cfd_open_shear_transport.c tests/cfd_open_momentum_transport.c tests/cfd_open_source_edge_transport.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-test
 	$(BUILD_DIR)/open-atmosphere/accuracy-test
 test-open-accuracy-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_accuracy_test.c tests/cfd_open_heated_transport.c tests/cfd_open_shear_transport.c tests/cfd_open_momentum_transport.c tests/cfd_open_source_edge_transport.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_open_accuracy_test.c tests/cfd_open_heated_transport.c tests/cfd_open_shear_transport.c tests/cfd_open_momentum_transport.c tests/cfd_open_source_edge_transport.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/accuracy-sanitize
 	$(BUILD_DIR)/open-atmosphere/accuracy-sanitize
 
 # Qualification-only fixed scalar timing; ordinary worker recipes are unchanged.
@@ -1231,118 +1231,118 @@ MOMENTUM_CAPTURE_SRCS := src/tools/physics_sim_momentum_capture.c $(OPEN_ATMOSPH
 MOMENTUM_TEST_OUTPUT ?= $(BUILD_DIR)/momentum-fixture
 .PHONY: open-momentum-diagnostic-probe open-momentum-replay test-momentum-capture-native test-momentum-capture-sanitize
 open-momentum-diagnostic-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-diagnostic-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-diagnostic-probe
 open-momentum-replay:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude src/tools/physics_sim_momentum_replay.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-replay
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude src/tools/physics_sim_momentum_replay.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-replay
 .PHONY: open-matched-vertical-probe test-half-flow-native test-half-flow-sanitize
 open-matched-vertical-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -DPHYSICS_SIM_VERTICAL_MATCHED_TIME_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-vertical-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -DPHYSICS_SIM_VERTICAL_MATCHED_TIME_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-vertical-probe
 test-half-flow-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_half_flow_test.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/half-flow-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_half_flow_test.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/half-flow-test
 	$(BUILD_DIR)/open-atmosphere/half-flow-test
 test-half-flow-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_half_flow_test.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/half-flow-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_half_flow_test.c src/tools/physics_sim_half_flow.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/half-flow-sanitize
 	$(BUILD_DIR)/open-atmosphere/half-flow-sanitize
 test-momentum-capture-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_momentum_capture_test.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-capture-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_momentum_capture_test.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-capture-test
 	$(BUILD_DIR)/open-atmosphere/momentum-capture-test $(MOMENTUM_TEST_OUTPUT)-native
 test-momentum-capture-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_momentum_capture_test.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-capture-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(MOMENTUM_DIAGNOSTIC_FLAGS) -Iinclude tests/cfd_momentum_capture_test.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/momentum-capture-sanitize
 	$(BUILD_DIR)/open-atmosphere/momentum-capture-sanitize $(MOMENTUM_TEST_OUTPUT)-sanitize
 .PHONY: open-vertical-flow-probe test-vertical-source-native test-vertical-source-sanitize
 open-vertical-flow-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(VERTICAL_FLOW_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-flow-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(VERTICAL_FLOW_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-flow-probe
 test-vertical-source-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(VERTICAL_FLOW_FLAGS) -Iinclude tests/cfd_vertical_source_test.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-source-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(VERTICAL_FLOW_FLAGS) -Iinclude tests/cfd_vertical_source_test.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-source-test
 	$(BUILD_DIR)/open-atmosphere/vertical-source-test
 test-vertical-source-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(VERTICAL_FLOW_FLAGS) -Iinclude tests/cfd_vertical_source_test.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-source-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(VERTICAL_FLOW_FLAGS) -Iinclude tests/cfd_vertical_source_test.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/vertical-source-sanitize
 	$(BUILD_DIR)/open-atmosphere/vertical-source-sanitize
 .PHONY: open-flow-time-probe test-flow-time-native test-flow-time-sanitize
 open-flow-time-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-probe
 test-flow-time-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_flow_time_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_flow_time_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-test
 	$(BUILD_DIR)/open-atmosphere/flow-time-test
 test-flow-time-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_flow_time_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_flow_time_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-time-sanitize
 	$(BUILD_DIR)/open-atmosphere/flow-time-sanitize
 
 # Paired independently evolved grids, streaming the same extensive 64-cubed source.
 .PHONY: open-flow-spatial-probe test-flow-source-native test-flow-source-sanitize
 open-flow-spatial-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -DPHYSICS_SIM_FLOW_SPATIAL_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-spatial-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -DPHYSICS_SIM_FLOW_SPATIAL_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/flow-spatial-probe
 test-flow-source-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off tests/cfd_flow_source_test.c src/tools/physics_sim_flow_source.c -lm -o $(BUILD_DIR)/open-atmosphere/flow-source-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off tests/cfd_flow_source_test.c src/tools/physics_sim_flow_source.c -lm -o $(BUILD_DIR)/open-atmosphere/flow-source-test
 	$(BUILD_DIR)/open-atmosphere/flow-source-test
 test-flow-source-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer tests/cfd_flow_source_test.c src/tools/physics_sim_flow_source.c -lm -o $(BUILD_DIR)/open-atmosphere/flow-source-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer tests/cfd_flow_source_test.c src/tools/physics_sim_flow_source.c -lm -o $(BUILD_DIR)/open-atmosphere/flow-source-sanitize
 	$(BUILD_DIR)/open-atmosphere/flow-source-sanitize
 
 # Independent reference for the accepted buoyancy/mixed-boundary projection.
 .PHONY: buoyancy-projection-probe test-buoyancy-projection-sanitize
 buoyancy-projection-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_buoyancy_projection_probe.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS)) -lm -o $(BUILD_DIR)/open-atmosphere/buoyancy-projection-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_buoyancy_projection_probe.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS)) -lm -o $(BUILD_DIR)/open-atmosphere/buoyancy-projection-probe
 test-buoyancy-projection-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_buoyancy_projection_probe.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS)) -lm -o $(BUILD_DIR)/open-atmosphere/buoyancy-projection-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -DPHYSICS_SIM_OPEN_FULL_GRID_QUALIFIER=1 -Iinclude src/tools/physics_sim_buoyancy_projection_probe.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS)) -lm -o $(BUILD_DIR)/open-atmosphere/buoyancy-projection-sanitize
 	$(BUILD_DIR)/open-atmosphere/buoyancy-projection-sanitize 8
 	$(BUILD_DIR)/open-atmosphere/buoyancy-projection-sanitize 16
 
 # Corrected attribution: original source mapping and current fixed scalar timing.
 .PHONY: open-matched-original-probe test-matched-original-native test-matched-original-sanitize
 open-matched-original-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_matched_original_probe.c src/tools/physics_sim_flow_source.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_matched_original_probe.c src/tools/physics_sim_flow_source.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-probe
 test-matched-original-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-test
 	$(BUILD_DIR)/open-atmosphere/matched-original-test
 test-matched-original-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_matched_heat_test.c $(MATCHED_HEAT_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-original-sanitize
 	$(BUILD_DIR)/open-atmosphere/matched-original-sanitize
 
 # Online independently evolving flow with old-time coarse thermal forcing.
 PRESCRIBED_FLOW_SRCS := src/tools/physics_sim_prescribed_flow.c $(filter-out src/app/cfd_open_atmosphere3d.c,$(OPEN_ATMOSPHERE3D_SRCS))
 .PHONY: open-prescribed-flow-probe test-prescribed-flow-native test-prescribed-flow-sanitize
 open-prescribed-flow-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_prescribed_flow_probe.c src/tools/physics_sim_flow_source.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_prescribed_flow_probe.c src/tools/physics_sim_flow_source.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-probe
 test-prescribed-flow-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_prescribed_flow_test.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_prescribed_flow_test.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-test
 	$(BUILD_DIR)/open-atmosphere/prescribed-flow-test
 test-prescribed-flow-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_prescribed_flow_test.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_prescribed_flow_test.c $(PRESCRIBED_FLOW_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/prescribed-flow-sanitize
 	$(BUILD_DIR)/open-atmosphere/prescribed-flow-sanitize
 
 # Qualification-only reconstructed thermal transfer and independent fine timing.
 THERMAL_TRANSFER_SRCS := src/tools/physics_sim_thermal_transfer.c $(PRESCRIBED_FLOW_SRCS)
 .PHONY: open-reconstructed-flow-probe test-thermal-transfer-native test-thermal-transfer-sanitize open-fine-flow-time-probe
 open-reconstructed-flow-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_reconstructed_flow_probe.c src/tools/physics_sim_flow_source.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/reconstructed-flow-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude src/tools/physics_sim_reconstructed_flow_probe.c src/tools/physics_sim_flow_source.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/reconstructed-flow-probe
 test-thermal-transfer-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_thermal_transfer_test.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/thermal-transfer-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_thermal_transfer_test.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/thermal-transfer-test
 	$(BUILD_DIR)/open-atmosphere/thermal-transfer-test
 test-thermal-transfer-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_thermal_transfer_test.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/thermal-transfer-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(FLOW_TIME_FLAGS) -Iinclude tests/cfd_thermal_transfer_test.c $(THERMAL_TRANSFER_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/thermal-transfer-sanitize
 	$(BUILD_DIR)/open-atmosphere/thermal-transfer-sanitize
 open-fine-flow-time-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -DPHYSICS_SIM_FLOW_SPATIAL_QUALIFIER=1 -DPHYSICS_SIM_FINE_FLOW_TIME_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/fine-flow-time-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(FLOW_TIME_FLAGS) -DPHYSICS_SIM_FLOW_SPATIAL_QUALIFIER=1 -DPHYSICS_SIM_FINE_FLOW_TIME_QUALIFIER=1 -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/fine-flow-time-probe
 
 # Horizontal-only refinement relative to the completed 128x128x256 reference.
 HORIZONTAL_FLAGS := $(MOMENTUM_DIAGNOSTIC_FLAGS) -DPHYSICS_SIM_OPEN_HORIZONTAL_REFERENCE=1 -DPHYSICS_SIM_HORIZONTAL_MATCHED_TIME_QUALIFIER=1
 .PHONY: open-matched-horizontal-probe test-horizontal-source-native test-horizontal-source-sanitize
 open-matched-horizontal-probe:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(HORIZONTAL_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c src/tools/physics_sim_horizontal_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-horizontal-probe
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(HORIZONTAL_FLAGS) -Iinclude src/tools/physics_sim_flow_time_probe.c src/tools/physics_sim_flow_source.c src/tools/physics_sim_vertical_source.c src/tools/physics_sim_horizontal_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/matched-horizontal-probe
 test-horizontal-source-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(HORIZONTAL_FLAGS) -Iinclude tests/cfd_horizontal_source_test.c src/tools/physics_sim_horizontal_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/horizontal-source-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off $(HORIZONTAL_FLAGS) -Iinclude tests/cfd_horizontal_source_test.c src/tools/physics_sim_horizontal_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/horizontal-source-test
 	$(BUILD_DIR)/open-atmosphere/horizontal-source-test
 test-horizontal-source-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(HORIZONTAL_FLAGS) -Iinclude tests/cfd_horizontal_source_test.c src/tools/physics_sim_horizontal_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/horizontal-source-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer $(HORIZONTAL_FLAGS) -Iinclude tests/cfd_horizontal_source_test.c src/tools/physics_sim_horizontal_source.c src/tools/physics_sim_vertical_source.c $(MOMENTUM_CAPTURE_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/horizontal-source-sanitize
 	$(BUILD_DIR)/open-atmosphere/horizontal-source-sanitize
 
 .PHONY: test-driven-wind-native test-driven-wind-sanitize
 test-driven-wind-native:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_driven_wind_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/driven-wind-test
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O2 -Wall -Wextra -Werror -ffp-contract=off -Iinclude tests/cfd_driven_wind_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/driven-wind-test
 	$(BUILD_DIR)/open-atmosphere/driven-wind-test
 test-driven-wind-sanitize:
-	python3 -B scripts/atomic_output.py -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_driven_wind_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/driven-wind-sanitize
+	python3 -B scripts/atomic_output.py --direct-dependencies -- $(CC) -std=c11 -O1 -g -Wall -Wextra -Werror -ffp-contract=off -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/cfd_driven_wind_test.c $(OPEN_ATMOSPHERE3D_SRCS) -lm -o $(BUILD_DIR)/open-atmosphere/driven-wind-sanitize
 	$(BUILD_DIR)/open-atmosphere/driven-wind-sanitize
 
 .PHONY: test-driven-wind

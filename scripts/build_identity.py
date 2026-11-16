@@ -1,3 +1,4 @@
+from build_outputs import dependency_target
 """Refresh a disposable build configuration stamp only when inputs change."""
 import argparse
 import hashlib
@@ -16,7 +17,7 @@ from build_outputs import record, verified, fingerprint, checked_path, receipt_p
 from check_clean_root import read_json, build_witness
 from tool_probe import probe
 
-KEYS = ('RUNTIME_SCENE_EMITTER_DIAG_TOOL_CFLAGS', 'VF2D_PACK_TOOL_CFLAGS', 'VF2D_DATASET_TOOL_CFLAGS', 'PHYSICS_TRACE_TOOL_CFLAGS', 'CC', 'CLANG', 'CFLAGS', 'LDFLAGS', 'LIBS', 'CSTD', 'TARGET_ARCH',
+KEYS = ('CFD_REFERENCE_SUPPORT_FLAGS', 'RUNTIME_SCENE_EMITTER_DIAG_TOOL_CFLAGS', 'VF2D_PACK_TOOL_CFLAGS', 'VF2D_DATASET_TOOL_CFLAGS', 'PHYSICS_TRACE_TOOL_CFLAGS', 'CC', 'CLANG', 'CFLAGS', 'LDFLAGS', 'LIBS', 'CSTD', 'TARGET_ARCH',
         'FISICS', 'FISICS_FLAGS', 'FISICS_CFLAGS', 'FISICS_COMPILE_FLAGS',
         'FISICS_MEMCHECK_LINK_LIBS', 'CFD_BUILD_OPT', 'HEADLESS_WORKER_LIBS',
         'TARGET', 'CLANG_TARGET', 'FISICS_TARGET', 'SESSION_WORKER_BIN',
@@ -127,7 +128,7 @@ def admit_dependencies(repo,root,paths):
             raise ValueError('Generated dependency namespace mismatch')
         try:info=path.lstat()
         except FileNotFoundError:
-            if path.with_suffix('.o').exists():raise ValueError('Missing generated dependency beside object')
+            if dependency_target(path).exists():raise ValueError('Missing generated dependency beside object')
             continue
         if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_size>1024*1024:
             raise ValueError('Unclassified generated dependency')
@@ -150,7 +151,7 @@ def admit_dependencies(repo,root,paths):
             if len(data)!=size:raise ValueError('Generated dependency changed during read')
         finally:os.close(fd)
         text=data.decode('utf-8');dependency_syntax(repo,path,text)
-        object_path=path.with_suffix('.o')
+        object_path=dependency_target(path)
         if object_path.exists():
             verified(repo,object_path)
             object_owner=read_json(receipt_path(repo,object_path),16384)
@@ -189,6 +190,10 @@ def admit_links(repo, root, outputs):
             receipt_witnesses.append((output_receipt,build_witness(output_receipt.lstat())))
             owner=read_json(output_receipt,16384)
             if owner.get('producer')!='compiler': raise ValueError('Link output producer mismatch')
+            if owner.get('dependency_sha256') is not None:
+                dependency=output.with_name(output.name+'.inputs.d')
+                if not dependency.exists(): raise ValueError('Missing bound direct-source dependency')
+                verified(repo,dependency)
         if not manifest.exists():
             if owner is not None:
                 if owner.get('link_inputs_sha256') is not None: raise ValueError('Missing bound linker manifest')
@@ -280,7 +285,7 @@ def main():
               'compiler_environment': compiler_environment(),
               'tools': tools, 'makefiles': {str(p): digest(p) for p in args.makefile},
               'control_tools': {str(p): digest(p) for p in (
-                  Path('scripts/build_identity.py'), Path('scripts/build_owner.py'), Path('scripts/atomic_output.py'), Path('scripts/tool_probe.py'),
+                  Path('config/shared-inputs.json'), Path('scripts/l4_shared_inputs.py'), Path('scripts/build_identity.py'), Path('scripts/build_owner.py'), Path('scripts/atomic_output.py'), Path('scripts/compiler_graph.py'), Path('scripts/tool_probe.py'),
                   Path('scripts/clean_outputs.py'), Path('scripts/check_clean_root.py'), Path('scripts/build_outputs.py'), Path('scripts/output_layout.py')) if p.is_file()}}
     if os.uname().sysname == 'Darwin':
         selected = shutil.which('xcrun')

@@ -1,3 +1,5 @@
+- [L4 exact shared input selection](l4_shared_inputs.md) — pinned local build inputs and remaining route qualification.
+
 - [CP1 room plus exterior air development](room_exterior_cp1.md)
 CP0 development: [single-window prescribed-heater room](room_heater_cp0.md).
 
