@@ -1,5 +1,4 @@
 #include "app/editor/scene_editor_internal.h"
-#include <string.h>
 #include "app/editor/scene_editor_viewport.h"
 #include "app/editor/scene_editor_pane_host.h"
 
@@ -26,11 +25,9 @@ void scene_editor_shared_invalidate(SceneEditorState *ctx) {
     editor_list_view_pointer_up(&ctx->import_view);
     int count = 0;
     const Uint8 *keys = SDL_GetKeyboardState(&count);
-    memset(ctx->shared_ui.window.blocked_keys, 0,
-           sizeof(ctx->shared_ui.window.blocked_keys));
     if (keys && count > 0) {
         if (count > SDL_NUM_SCANCODES) count = SDL_NUM_SCANCODES;
-        memcpy(ctx->shared_ui.window.blocked_keys, keys, (size_t)count);
+        for (int i = 0; i < count; ++i) ctx->shared_ui.window.blocked_keys[i] |= keys[i];
     }
 }
 
@@ -88,8 +85,11 @@ static bool editor_window_filter(SceneEditorState *ctx, const SDL_Event *e) {
         if (blocked) return true;
     }
     if (e->type == SDL_KEYDOWN && e->key.keysym.scancode < SDL_NUM_SCANCODES &&
-        e->key.keysym.scancode >= 0 && state->blocked_keys[e->key.keysym.scancode])
-        return true;
+        e->key.keysym.scancode > SDL_SCANCODE_UNKNOWN) {
+        if (e->key.repeat && state->blocked_keys[e->key.keysym.scancode]) return true;
+        /* A fresh press recovers even if Cocoa delivered the release elsewhere. */
+        if (!e->key.repeat) state->blocked_keys[e->key.keysym.scancode] = 0;
+    }
     if (e->type == SDL_MOUSEBUTTONDOWN && e->button.button == SDL_BUTTON_LEFT) {
         state->release_blocked = false;
         state->pointer_down = true;

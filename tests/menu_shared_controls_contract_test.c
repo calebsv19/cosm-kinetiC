@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include "app/menu/menu_types.h"
 #include "app/menu/menu_input.h"
@@ -31,7 +32,11 @@ static SDL_Rect solver_inc(SceneMenuInteraction *c) {
     assert(!"solver field absent");return (SDL_Rect){0};
 }
 int main(void) {
-    char root[]="/tmp/physics-menu-controls-contract-XXXXXX";
+    const char *tmp = getenv("TMPDIR");
+    char root[4096];
+    int length = snprintf(root, sizeof(root), "%s/physics-menu-controls-contract-XXXXXX",
+                          tmp && *tmp ? tmp : "/tmp");
+    assert(length > 0 && (size_t)length < sizeof(root));
     assert(mkdtemp(root) && chdir(root)==0);
     printf("fixture_root=%s\n",root);fflush(stdout);
     SDL_setenv("SDL_VIDEODRIVER","dummy",1); assert(SDL_Init(SDL_INIT_VIDEO)==0);
@@ -64,9 +69,34 @@ int main(void) {
     assert(cfg.fluid_solver_iterations==original+2);
     AppConfig loaded;ConfigLoadOptions opts={.path=physics_sim_runtime_config_path()};
     assert(config_loader_load(&loaded,&opts));assert(loaded.fluid_solver_iterations==original+2);
-    click(&c,plus);click(&c,c.settings_apply_button.rect);assert(cfg.fluid_solver_iterations==original+3);
-    click(&c,c.settings_restore_saved_button.rect);assert(cfg.fluid_solver_iterations==original+2);
-    click(&c,c.settings_defaults_button.rect);assert(cfg.fluid_solver_iterations==original+2);
+    /* A directory entry at the destination forces atomic publication to refuse. */
+    const char *saved_path = physics_sim_runtime_config_path();
+    const char *backup = "data/runtime/l5-test-saved.json";
+    assert(rename(saved_path, backup) == 0);
+    assert(mkdir(saved_path, 0700) == 0);
+    click(&c, plus);
+    click(&c, c.settings_save_button.rect);
+    printf("failed save status=%s runtime=%d draft=%d saved=%d expected_runtime=%d\n",
+           c.status_text, cfg.fluid_solver_iterations,
+           c.settings_shell.draft.fluid_solver_iterations,
+           c.settings_shell.saved_draft.fluid_solver_iterations, original+2);
+    fflush(stdout);
+    assert(strstr(c.status_text, "could not be saved"));
+    assert(cfg.fluid_solver_iterations == original+2);
+    assert(c.settings_shell.draft.fluid_solver_iterations == original+3);
+    assert(c.settings_shell.saved_draft.fluid_solver_iterations == original+2);
+    assert(rmdir(saved_path) == 0);
+    assert(rename(backup, saved_path) == 0);
+    assert(config_loader_load(&loaded, &opts) && loaded.fluid_solver_iterations == original+2);
+
+    click(&c, c.settings_save_button.rect);
+    assert(!strcmp(c.status_text, "Current settings saved."));
+    assert(cfg.fluid_solver_iterations == original+3);
+    assert(c.settings_shell.saved_draft.fluid_solver_iterations == original+3);
+    assert(config_loader_load(&loaded, &opts) && loaded.fluid_solver_iterations == original+3);
+    click(&c,plus);click(&c,c.settings_apply_button.rect);assert(cfg.fluid_solver_iterations==original+4);
+    click(&c,c.settings_restore_saved_button.rect);assert(cfg.fluid_solver_iterations==original+3);
+    click(&c,c.settings_defaults_button.rect);assert(cfg.fluid_solver_iterations==original+3);
     assert(c.settings_shell.draft.fluid_solver_iterations==original);
     pointer(&c,SDL_MOUSEBUTTONDOWN,plus.x+5,plus.y+5);
     menu_window_lifecycle_invalidate(&c);
@@ -97,9 +127,9 @@ int main(void) {
     assert(c.settings_shell.draft.fluid_solver_iterations==original);
     key.key.repeat=0;key.type=SDL_KEYUP;(void)menu_shared_controls_event(&c,&key);
     assert(c.settings_shell.draft.fluid_solver_iterations==original+1);
-    assert(cfg.fluid_solver_iterations==original+2);
+    assert(cfg.fluid_solver_iterations==original+3);
     menu_shared_controls_cancel(&c);
-    assert(config_loader_load(&loaded,&opts) && loaded.fluid_solver_iterations==original+2);
+    assert(config_loader_load(&loaded,&opts) && loaded.fluid_solver_iterations==original+3);
     CustomPresetLibrary library;
     preset_library_init(&library);c.library=&library;c.selection->custom_slot_index=-1;
     scene_menu_update_dynamic_layout(&c,1360,860);menu_update_scrollbar(&c);

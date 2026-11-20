@@ -97,6 +97,21 @@ int main(void) {
     s->shared_ui.window.observed.presentable = 1;
     s->shared_ui.window.observed.flags = SDL_WINDOW_INPUT_FOCUS;
     s->shared_ui.window.release_blocked = false;
+    editor_begin_dimension_edit(s, SCENE_EDITOR_DIMENSION_WIDTH);
+    replace(s, "18.5");
+    SDL_Event held; SDL_zero(held); held.type=SDL_KEYDOWN;
+    held.key.keysym.sym=SDLK_RETURN; held.key.keysym.scancode=SDL_SCANCODE_RETURN;
+    assert(scene_editor_shared_filter(s, &held));
+    assert(!s->editing_width && s->working.domain_width==18.5f);
+    held.key.repeat=1;
+    assert(scene_editor_shared_filter(s, &held)); /* Never falls through to Save. */
+    held.type=SDL_KEYUP; held.key.repeat=0;
+    assert(scene_editor_shared_filter(s, &held));
+    s->btn_add_source.rect = (SDL_Rect){0};
+    begin_field_edit(s, &s->radius_field);
+    editor_begin_name_edit(s);
+    assert(s->renaming_name && !s->active_field);
+    editor_finish_name_edit(s, false);
     s->selected_emitter = -1;
     s->btn_add_source = (EditorButton){{10,10,80,30}, "Source", true};
     controls(s, &s->btn_add_source, true);

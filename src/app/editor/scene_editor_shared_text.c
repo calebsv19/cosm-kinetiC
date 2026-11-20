@@ -15,6 +15,10 @@ static TextInputField *metadata(SceneEditorState *s) {
 }
 void scene_editor_shared_text_reset(SceneEditorState *s) {
     SceneEditorSharedUi *ui = &s->shared_ui;
+    for (int i = 0; i < SDL_NUM_SCANCODES; ++i) {
+        ui->window.blocked_keys[i] |= ui->text_keys[i];
+        ui->text_keys[i] = 0;
+    }
     ui->dragging = ui->view_ready = false;
     kit_ui_text_cancel_composition(&ui->edit);
     if (ui->native_session) SDL_StopTextInput();
@@ -54,6 +58,11 @@ bool scene_editor_shared_text_event(SceneEditorState *s, const SDL_Event *event)
     scene_editor_shared_text_sync(s);
     SceneEditorSharedUi *ui = &s->shared_ui;
     if (!ui->buffer) return false;
+    if (event->type == SDL_KEYDOWN || event->type == SDL_KEYUP) {
+        SDL_Scancode key = event->key.keysym.scancode;
+        if (key > SDL_SCANCODE_UNKNOWN && key < SDL_NUM_SCANCODES)
+            ui->text_keys[key] = event->type == SDL_KEYDOWN;
+    }
     if (event->type == SDL_MOUSEBUTTONDOWN && event->button.button == SDL_BUTTON_LEFT) {
         SDL_Rect r = ui->hit_clip;
         if (ui->view_ready && event->button.x >= r.x && event->button.x < r.x+r.w &&

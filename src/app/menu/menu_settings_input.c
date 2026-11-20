@@ -33,13 +33,12 @@ static void sync_quality_index(SceneMenuInteraction *ctx) {
     ctx->quality_index = ctx->settings_shell.draft.quality_index;
 }
 
-static void persist_runtime_config(const AppConfig *cfg) {
+static bool persist_runtime_config(const AppConfig *cfg) {
     const char *runtime_config_path = physics_sim_runtime_config_path();
-    if (!cfg) return;
-    if (!config_loader_save(cfg, runtime_config_path)) {
-        fprintf(stderr, "[menu] Failed to persist runtime config to %s\n",
-                runtime_config_path);
-    }
+    if (config_loader_save(cfg, runtime_config_path)) return true;
+    fprintf(stderr, "[menu] Failed to persist runtime config to %s\n",
+            runtime_config_path);
+    return false;
 }
 
 bool menu_settings_has_pending_changes(const SceneMenuInteraction *ctx) {
@@ -63,34 +62,31 @@ bool menu_settings_saved_differs_from_current(const SceneMenuInteraction *ctx) {
 }
 
 void menu_settings_commit(SceneMenuInteraction *ctx, bool persist) {
+    if (persist) {
+        (void)menu_settings_save_current(ctx);
+        return;
+    }
     MenuSettingsRuntimeBinding binding = {0};
-    if (!ctx || !ctx->cfg) return;
     if (!menu_settings_runtime_binding(ctx, &binding)) return;
     menu_settings_shell_apply_to_runtime(&ctx->settings_shell,
                                          binding.cfg,
                                          binding.selection,
                                          binding.active_preset);
     sync_quality_index(ctx);
-    if (persist) {
-        persist_runtime_config(binding.cfg);
-        menu_settings_shell_capture_saved_from_runtime(&ctx->settings_shell,
-                                                       binding.cfg,
-                                                       binding.selection,
-                                                       binding.active_preset,
-                                                       binding.active_mode,
-                                                       binding.space_mode);
-    }
 }
 
-void menu_settings_save_current(SceneMenuInteraction *ctx) {
+bool menu_settings_save_current(SceneMenuInteraction *ctx) {
     MenuSettingsRuntimeBinding binding = {0};
-    if (!ctx || !ctx->cfg) return;
-    if (!menu_settings_runtime_binding(ctx, &binding)) return;
-    if (menu_settings_has_pending_changes(ctx)) {
-        menu_settings_commit(ctx, false);
-        if (!menu_settings_runtime_binding(ctx, &binding)) return;
+    if (!menu_settings_runtime_binding(ctx, &binding)) return false;
+
+    bool pending = menu_settings_has_pending_changes(ctx);
+    AppConfig candidate = *binding.cfg;
+    if (pending) {
+        menu_settings_shell_apply_to_runtime(&ctx->settings_shell, &candidate, NULL, NULL);
     }
-    persist_runtime_config(binding.cfg);
+    if (!persist_runtime_config(&candidate)) return false;
+
+    if (pending) menu_settings_commit(ctx, false);
     menu_settings_shell_capture_saved_from_runtime(&ctx->settings_shell,
                                                    binding.cfg,
                                                    binding.selection,
@@ -98,6 +94,7 @@ void menu_settings_save_current(SceneMenuInteraction *ctx) {
                                                    binding.active_mode,
                                                    binding.space_mode);
     sync_quality_index(ctx);
+    return true;
 }
 
 void menu_settings_restore_saved(SceneMenuInteraction *ctx) {
@@ -217,8 +214,10 @@ bool menu_settings_handle_primary_click(SceneMenuInteraction *ctx, int x, int y)
     }
 
     if (menu_point_in_rect(x, y, &ctx->settings_save_button.rect)) {
-        menu_settings_save_current(ctx);
-        menu_set_status(ctx, "Current settings saved.", false);
+        bool saved = menu_settings_save_current(ctx);
+        menu_set_status(ctx, saved ? "Current settings saved."
+                                   : "Settings could not be saved. Pending changes kept.",
+                        false);
         return true;
     }
 

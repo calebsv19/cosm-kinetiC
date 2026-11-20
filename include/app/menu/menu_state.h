@@ -55,11 +55,11 @@ void menu_begin_rename(SceneMenuInteraction *ctx, int slot_index);
 void menu_finish_rename(SceneMenuInteraction *ctx, bool apply);
 
 void menu_begin_headless_frames_edit(SceneMenuInteraction *ctx);
-void menu_finish_headless_frames_edit(SceneMenuInteraction *ctx, bool apply);
+bool menu_finish_headless_frames_edit(SceneMenuInteraction *ctx, bool apply);
 void menu_begin_viscosity_edit(SceneMenuInteraction *ctx);
-void menu_finish_viscosity_edit(SceneMenuInteraction *ctx, bool apply);
+bool menu_finish_viscosity_edit(SceneMenuInteraction *ctx, bool apply);
 void menu_begin_inflow_edit(SceneMenuInteraction *ctx);
-void menu_finish_inflow_edit(SceneMenuInteraction *ctx, bool apply);
+bool menu_finish_inflow_edit(SceneMenuInteraction *ctx, bool apply);
 void menu_begin_input_root_edit(SceneMenuInteraction *ctx);
 void menu_finish_input_root_edit(SceneMenuInteraction *ctx, bool apply);
 void menu_begin_output_root_edit(SceneMenuInteraction *ctx);

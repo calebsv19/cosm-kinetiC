@@ -231,8 +231,8 @@ void menu_pointer_up(void *user, const InputPointerState *state) {
             menu_begin_inflow_edit(ctx);
         }
         return;
-    } else if (ctx->editing_inflow) {
-        menu_finish_inflow_edit(ctx, true);
+    } else if (!menu_finish_inflow_edit(ctx, true)) {
+        return;
     }
 
     if (menu_point_in_rect(x, y, &ctx->viscosity_rect)) {
@@ -243,8 +243,8 @@ void menu_pointer_up(void *user, const InputPointerState *state) {
             menu_begin_viscosity_edit(ctx);
         }
         return;
-    } else if (ctx->editing_viscosity) {
-        menu_finish_viscosity_edit(ctx, true);
+    } else if (!menu_finish_viscosity_edit(ctx, true)) {
+        return;
     }
 
     if (menu_point_in_rect(x, y, &ctx->headless_frames_rect)) {
@@ -255,8 +255,8 @@ void menu_pointer_up(void *user, const InputPointerState *state) {
             menu_begin_headless_frames_edit(ctx);
         }
         return;
-    } else if (ctx->editing_headless_frames) {
-        menu_finish_headless_frames_edit(ctx, true);
+    } else if (!menu_finish_headless_frames_edit(ctx, true)) {
+        return;
     }
 
     if (menu_point_in_rect(x, y, &ctx->start_button.rect)) {

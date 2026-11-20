@@ -532,8 +532,17 @@ SDL_Rect editor_active_viewport_rect(const SceneEditorState *state) {
     return rect;
 }
 
+static void editor_transfer_metadata_focus(SceneEditorState *state) {
+    commit_field_edit(state);
+    editor_finish_name_edit(state, false);
+    for (int i = SCENE_EDITOR_DIMENSION_WIDTH; i <= SCENE_EDITOR_DIMENSION_DEPTH; ++i) {
+        editor_finish_dimension_edit(state, (SceneEditorDimensionField)i, false);
+    }
+}
+
 void editor_begin_name_edit(SceneEditorState *state) {
     if (!state || !state->name_edit_ptr || state->name_edit_capacity == 0) return;
+    editor_transfer_metadata_focus(state);
     scene_editor_shared_text_reset(state);
     state->shared_ui.buffer = NULL;
     text_input_begin(&state->name_input,
@@ -564,12 +573,7 @@ void editor_begin_dimension_edit(SceneEditorState *state, SceneEditorDimensionFi
     char buffer[32];
     double value = 0.0;
     if (!state) return;
-    for (int i = SCENE_EDITOR_DIMENSION_WIDTH; i <= SCENE_EDITOR_DIMENSION_DEPTH; ++i) {
-        SceneEditorDimensionField other = (SceneEditorDimensionField)i;
-        bool *active = editor_dimension_flag(state, other);
-        if (other == field || !active || !(*active)) continue;
-        editor_finish_dimension_edit(state, other, false);
-    }
+    editor_transfer_metadata_focus(state);
     if (physics_sim_editor_session_has_retained_scene(&state->session)) {
         value = editor_retained_scene_domain_value(state, field);
     } else {

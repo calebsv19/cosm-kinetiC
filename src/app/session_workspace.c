@@ -38,7 +38,8 @@ typedef enum ClientOperation {
     CLIENT_SAMPLE
 } ClientOperation;
 typedef struct Workspace {
-    char root[1024], response[1200], run_id[65], revision[65], scene_id[65], message[256];
+    char root[1024], response[1200], run_id[65], revision[65], message[256];
+    char scene_id[65], author_revision[65];
     pid_t child;
     ClientOperation operation;
     struct json_object *snapshot, *inspection, *sample_args;
@@ -47,7 +48,7 @@ typedef struct Workspace {
     bool vectors, locked_range, refit;
     char queued_action[32];
     CoreViewport2D viewport;
-    uint64_t commands;
+    uint64_t commands, run_epoch, operation_epoch;
     char last_action[32], last_command_id[65];
     bool retry_control;
     int test_stage;
@@ -83,6 +84,18 @@ static void mkdirs(const char *path) {
         }
     mkdir(buf, 0700);
 }
+static void read_snapshot(Workspace *w);
+
+static bool is_run_operation(ClientOperation op) {
+    return op == CLIENT_CONTROL || op == CLIENT_INSPECT || op == CLIENT_SAMPLE;
+}
+
+static void next_request_id(Workspace *w, char out[65], const char *prefix) {
+    const char *nonce = strrchr(w->response, '-');
+    snprintf(out, 65, "%s_%ld_%.6s_%llu", prefix, (long)getpid(), nonce ? nonce + 1 : "",
+             (unsigned long long)++w->commands);
+}
+
 static bool dispatch(Workspace *w, ClientOperation op, const char *tool, struct json_object *args) {
     if (w->child)
         return false;
@@ -115,23 +128,19 @@ static bool dispatch(Workspace *w, ClientOperation op, const char *tool, struct 
         return false;
     }
     w->operation = op;
+    w->operation_epoch = w->run_epoch;
     return true;
 }
-static void control(Workspace *w, const char *action) {
-    if (!w->run_id[0])
-        return;
-    if (w->child) {
-        snprintf(w->queued_action, sizeof(w->queued_action), "%s", action);
-        return;
-    }
+static void dispatch_control(Workspace *w, const char *action, bool retry) {
+    uint64_t epoch = w->run_epoch;
+    read_snapshot(w);
+    if (!w->run_id[0] || w->run_epoch != epoch || w->child) return;
     struct json_object *args = json_object_new_object();
     char id[65];
-    if (w->retry_control)
+    if (retry)
         snprintf(id, sizeof(id), "%s", w->last_command_id);
     else
-        snprintf(id, sizeof(id), "desktop_%ld_%llu", (long)getpid(),
-                 (unsigned long long)++w->commands);
-    snprintf(w->last_command_id, sizeof(w->last_command_id), "%s", id);
+        next_request_id(w, id, "desktop");
     w->retry_control = false;
     add(args, "run_id", w->run_id);
     add(args, "scene_revision", w->revision);
@@ -139,16 +148,43 @@ static void control(Workspace *w, const char *action) {
     add(args, "action", action);
     json_object_object_add(args, "wait_ms", json_object_new_int(5000));
     if (dispatch(w, CLIENT_CONTROL, "run_control", args)) {
+        snprintf(w->last_command_id, sizeof(w->last_command_id), "%s", id);
         snprintf(w->last_action, sizeof(w->last_action), "%s", action);
         snprintf(w->message, sizeof(w->message), "%s requested; waiting for solver acknowledgement",
                  action);
     }
     json_object_put(args);
 }
+static void control(Workspace *w, const char *action) {
+    if (!w->run_id[0]) return;
+    if (w->child || w->retry_control) {
+        snprintf(w->queued_action, sizeof(w->queued_action), "%s", action);
+        return;
+    }
+    dispatch_control(w, action, false);
+}
+
+static bool matching_run_reply(const Workspace *w, struct json_object *reply) {
+    if (w->operation == CLIENT_SAMPLE) {
+        return !strcmp(text(reply, "run_id"), w->run_id) &&
+               !strcmp(text(reply, "request_id"), text(w->sample_args, "request_id")) &&
+               (strcmp(text(reply, "status"), "ready") ||
+                !strcmp(text(reply, "scene_revision"), w->revision));
+    }
+    if (w->operation == CLIENT_CONTROL) {
+        const char *status = text(reply, "status");
+        if (strcmp(text(reply, "command_id"), w->last_command_id)) return false;
+        /* These provisional service replies only carry command_id. */
+        if (!strcmp(status, "pending") || !strcmp(status, "not_applied")) return true;
+    }
+    return !strcmp(text(reply, "run_id"), w->run_id) &&
+           !strcmp(text(reply, "scene_revision"), w->revision);
+}
+
 static void new_scene(Workspace *w) {
     if (w->child)
         return;
-    snprintf(w->scene_id, sizeof(w->scene_id), "desktop_%ld_%ld", (long)getpid(), (long)time(NULL));
+    next_request_id(w, w->scene_id, "desktop");
     struct json_object *args = json_object_new_object();
     add(args, "scene_id", w->scene_id);
     if (dispatch(w, CLIENT_CREATE, "scene_create", args))
@@ -162,6 +198,13 @@ static void poll_client(Workspace *w) {
     if (waitpid(w->child, &status, WNOHANG) <= 0)
         return;
     w->child = 0;
+    if (is_run_operation(w->operation)) {
+        read_snapshot(w);
+        if (w->operation_epoch != w->run_epoch) {
+            w->operation = CLIENT_IDLE;
+            return;
+        }
+    }
     struct json_object *reply = json_object_from_file(w->response);
     if (!reply || !WIFEXITED(status) || WEXITSTATUS(status) != 0 || *text(reply, "error")) {
         snprintf(w->message, sizeof(w->message), "%s",
@@ -172,6 +215,16 @@ static void poll_client(Workspace *w) {
             w->sample_args = NULL;
         }
         w->operation = CLIENT_IDLE;
+        return;
+    }
+    if (is_run_operation(w->operation) && !matching_run_reply(w, reply)) {
+        snprintf(w->message, sizeof(w->message), "Ignored a reply with a different run or request identity.");
+        if (w->operation == CLIENT_SAMPLE) {
+            json_object_put(w->sample_args);
+            w->sample_args = NULL;
+        }
+        w->operation = CLIENT_IDLE;
+        json_object_put(reply);
         return;
     }
     ClientOperation finished = w->operation;
@@ -195,14 +248,14 @@ static void poll_client(Workspace *w) {
             w->sample_args = NULL;
         }
     } else if (finished == CLIENT_CREATE) {
-        snprintf(w->revision, sizeof(w->revision), "%s", text(reply, "scene_revision"));
+        snprintf(w->author_revision, sizeof(w->author_revision), "%s", text(reply, "scene_revision"));
         add(args, "scene_id", w->scene_id);
-        add(args, "scene_revision", w->revision);
+        add(args, "scene_revision", w->author_revision);
         dispatch(w, CLIENT_VALIDATE, "scene_validate", args);
         snprintf(w->message, sizeof(w->message), "Validating actual simulation grid...");
     } else if (finished == CLIENT_VALIDATE) {
         add(args, "scene_id", w->scene_id);
-        add(args, "scene_revision", w->revision);
+        add(args, "scene_revision", w->author_revision);
         add(args, "request_id", w->scene_id);
         json_object_object_add(args, "steps", json_object_new_int(2000));
         dispatch(w, CLIENT_START, "run_start", args);
@@ -222,35 +275,61 @@ static void poll_client(Workspace *w) {
             else
                 w->test_stage = -1;
         }
-    } else if (finished == CLIENT_START)
-        snprintf(w->message, sizeof(w->message), "Session ready. Continue to evolve the flow.");
+    } else if (finished == CLIENT_START) {
+        read_snapshot(w);
+        if (!strcmp(text(reply, "run_id"), w->run_id) &&
+            !strcmp(text(reply, "scene_revision"), w->revision))
+            snprintf(w->message, sizeof(w->message), "Session ready. Continue to evolve the flow.");
+    }
     json_object_put(args);
     json_object_put(reply);
 }
+
+static bool admitted_run_id(const char *run) {
+    static const char characters[] =
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+    size_t length = strspn(run, characters);
+    return length > 0 && length < 65 && run[length] == '\0';
+}
+
 static void read_snapshot(Workspace *w) {
     char path[1200];
     snprintf(path, sizeof(path), "%s/active.json", w->root);
     struct json_object *active = json_object_from_file(path);
-    if (!active)
-        return;
+    struct json_object *next = NULL;
     const char *run = text(active, "run_id");
-    if (strlen(run) < sizeof(w->run_id) && !strchr(run, '/') && *run) {
-        if (strcmp(w->run_id, run)) {
-            json_object_put(w->inspection);
-            w->inspection = NULL;
-            json_object_put(w->sample_args);
-            w->sample_args = NULL;
-            w->probe = -1;
-        }
-        snprintf(w->run_id, sizeof(w->run_id), "%s", run);
+    const char *revision = "";
+    if (admitted_run_id(run)) {
         snprintf(path, sizeof(path), "%s/runs/%s/snapshot.json", w->root, run);
-        struct json_object *next = json_object_from_file(path);
-        if (next) {
-            json_object_put(w->snapshot);
-            w->snapshot = next;
-            snprintf(w->revision, sizeof(w->revision), "%s", text(next, "scene_revision"));
-        }
+        next = json_object_from_file(path);
+        revision = text(next, "scene_revision");
     }
+    if (!next || !*revision || strlen(revision) >= sizeof(w->revision) ||
+        strcmp(run, text(next, "run_id"))) {
+        json_object_put(next);
+        next = NULL;
+        run = revision = "";
+    }
+    if (strcmp(w->run_id, run) || strcmp(w->revision, revision)) {
+        ++w->run_epoch;
+        snprintf(w->run_id, sizeof(w->run_id), "%s", run);
+        snprintf(w->revision, sizeof(w->revision), "%s", revision);
+        json_object_put(w->inspection);
+        w->inspection = NULL;
+        json_object_put(w->sample_args);
+        w->sample_args = NULL;
+        w->queued_action[0] = 0;
+        w->last_action[0] = 0;
+        w->last_command_id[0] = 0;
+        w->retry_control = false;
+        w->locked_range = false;
+        w->probe = -1;
+        w->refit = true;
+        snprintf(w->message, sizeof(w->message), "%s",
+                 next ? "Attached to the active run." : "Waiting for the active run snapshot.");
+    }
+    json_object_put(w->snapshot);
+    w->snapshot = next;
     json_object_put(active);
 }
 static void label(SDL_Renderer *r, SessionText *font, int x, int y, SDL_Color color,
@@ -390,8 +469,7 @@ static void request_sample(Workspace *w) {
     if (!w->sample_args) {
         w->sample_args = json_object_new_object();
         char id[65];
-        snprintf(id, sizeof(id), "view_%ld_%llu", (long)getpid(),
-                 (unsigned long long)++w->commands);
+        next_request_id(w, id, "view");
         add(w->sample_args, "run_id", w->run_id);
         add(w->sample_args, "request_id", id);
         add(w->sample_args, "plane", planes[w->plane]);
@@ -427,6 +505,7 @@ static uint32_t workspace_scope(void *user) {
     Workspace *w=((WorkspaceUiOwner *)user)->workspace;uint32_t h=2166136261u;
     for (const char *p=w->run_id;*p;p++) h=(h^(unsigned char)*p)*16777619u;
     for (const char *p=w->revision;*p;p++) h=(h^(unsigned char)*p)*16777619u;
+    h=(h^(uint32_t)w->run_epoch)*16777619u;
     h=(h^(uint32_t)w->field)*16777619u;h=(h^(uint32_t)w->plane)*16777619u;
     return h?h:1;
 }
@@ -534,6 +613,10 @@ int physics_sim_session_workspace_run(const char *root) {
         SDL_GetWindowSize(window, &width, &height);
         SDL_RenderSetLogicalSize(renderer, width, height);
         if (ui.host.observed.presentable) session_text_refresh(font, renderer, window);
+        if (now - last_poll >= 100) {
+            read_snapshot(&w);
+            last_poll = now;
+        }
         SDL_Rect view = {24, 300, width - 360, height - 370};
         SDL_Event e;
         ui.host.geometry_dirty=false;
@@ -603,7 +686,7 @@ int physics_sim_session_workspace_run(const char *root) {
         if (w.retry_control && !w.child) {
             char action[32];
             snprintf(action, sizeof(action), "%s", w.last_action);
-            control(&w, action);
+            dispatch_control(&w, action, true);
         } else if (w.queued_action[0] && !w.child) {
             char action[32];
             snprintf(action, sizeof(action), "%s", w.queued_action);
@@ -614,10 +697,6 @@ int physics_sim_session_workspace_run(const char *root) {
         if (after_client - phase > max_client)
             max_client = after_client - phase;
         phase = after_client;
-        if (now - last_poll >= 100) {
-            read_snapshot(&w);
-            last_poll = now;
-        }
         if (now - last_reconcile >= 1000 && !w.child && w.run_id[0]) {
             struct json_object *args = json_object_new_object();
             add(args, "run_id", w.run_id);

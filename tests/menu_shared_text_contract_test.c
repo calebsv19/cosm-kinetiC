@@ -58,6 +58,16 @@ int main(void) {
     assert(c.settings_shell.draft.velocity_damping==cfg.velocity_damping);
     menu_begin_inflow_edit(&c);replace(&c,"12.5");key(&c,SDLK_RETURN,0,0);
     assert(c.settings_shell.draft.tunnel_inflow_speed==12.5f);
+    menu_begin_headless_frames_edit(&c);replace(&c,"42frames");key(&c,SDLK_RETURN,0,0);
+    assert(c.settings_shell.draft.headless_frame_count==123);
+    menu_begin_headless_frames_edit(&c);replace(&c,"4294967297");key(&c,SDLK_RETURN,0,0);
+    assert(c.settings_shell.draft.headless_frame_count==123);
+    menu_begin_viscosity_edit(&c);replace(&c,"0.002x");key(&c,SDLK_RETURN,0,0);
+    assert(c.settings_shell.draft.velocity_damping==cfg.velocity_damping);
+    menu_begin_inflow_edit(&c);replace(&c,"1e100");key(&c,SDLK_RETURN,0,0);
+    assert(c.settings_shell.draft.tunnel_inflow_speed==12.5f);
+    menu_begin_inflow_edit(&c);replace(&c,"9x");key(&c,SDLK_RETURN,0,0);
+    assert(c.settings_shell.draft.tunnel_inflow_speed==12.5f);
     char original[sizeof(cfg.input_root)];snprintf(original,sizeof(original),"%s",cfg.input_root);
     menu_begin_input_root_edit(&c);replace(&c,"Aé水Z");
     key(&c,SDLK_LEFT,0,0);key(&c,SDLK_BACKSPACE,0,0);

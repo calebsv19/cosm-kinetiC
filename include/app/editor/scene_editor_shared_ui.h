@@ -18,6 +18,7 @@ typedef struct SceneEditorSharedUi {
     KitUiTextEdit edit;
     KitUiTextPresentation view;
     char *buffer;
+    Uint8 text_keys[SDL_NUM_SCANCODES];
     const void *dispatch_owner;
     TTF_Font *font;
     SDL_Rect hit_clip;

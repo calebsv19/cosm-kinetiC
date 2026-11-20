@@ -15,7 +15,92 @@ static bool pointer(SessionUi *ui,Uint32 type,int x) {
     SDL_Event e;SDL_zero(e);e.type=type;e.button.button=SDL_BUTTON_LEFT;e.button.x=x;e.button.y=24;
     return physics_sim_ui_host_filter(&ui->host,&e);
 }
+static void write_fixture(const char *path, const char *json) {
+    struct json_object *value = json_tokener_parse(json);
+    assert(value && json_object_to_file(path, value) == 0);
+    json_object_put(value);
+}
+static void finish_client(Workspace *w, ClientOperation operation, uint64_t epoch,
+                          const char *reply, int exit_status) {
+    write_fixture(w->response, reply);
+    w->operation = operation;
+    w->operation_epoch = epoch;
+    w->child = fork();
+    assert(w->child >= 0);
+    if (!w->child) _exit(exit_status);
+    for (int tries = 0; tries < 100 && w->child; ++tries) {
+        SDL_Delay(5);
+        poll_client(w);
+    }
+    assert(!w->child && w->operation == CLIENT_IDLE);
+}
+static void active_run_replacement(void) {
+    char dir[1024];
+    const char *temp = getenv("TMPDIR");
+    snprintf(dir, sizeof(dir), "%s/physics-session-ui-scope-XXXXXX", temp ? temp : "/tmp");
+    assert(mkdtemp(dir));
+    Workspace w = {.probe = 12, .locked_range = true, .retry_control = true, .run_epoch = 1};
+    snprintf(w.root, sizeof(w.root), "%s", dir);
+    snprintf(w.response, sizeof(w.response), "%s/reply", dir);
+    strcpy(w.run_id, "run-a");
+    strcpy(w.revision, "revision-a");
+    strcpy(w.author_revision, "new-scene-revision");
+    strcpy(w.queued_action, "cancel");
+    w.snapshot = json_tokener_parse("{\"run_id\":\"run-a\",\"scene_revision\":\"revision-a\",\"tick\":77}");
+    w.inspection = json_object_new_object();
+    w.sample_args = json_object_new_object();
+    char active[1200], run_dir[1200], snapshot[1200];
+    snprintf(active, sizeof(active), "%s/active.json", dir);
+    snprintf(run_dir, sizeof(run_dir), "%s/runs/run-b", dir);
+    snprintf(snapshot, sizeof(snapshot), "%s/runs/run-b/snapshot.json", dir);
+    write_fixture(active, "{\"run_id\":\"run-b\"}");
+    read_snapshot(&w);
+    assert(!w.snapshot && !w.revision[0] && !w.run_id[0]);
+    assert(!w.inspection && !w.queued_action[0] && !w.retry_control && !w.locked_range);
+    assert(w.probe==-1 && w.refit && w.run_epoch==2);
+
+    mkdirs(run_dir);
+    write_fixture(snapshot, "{\"run_id\":\"run-a\",\"scene_revision\":\"revision-a\"}");
+    read_snapshot(&w);
+    assert(!w.snapshot && !w.run_id[0] && w.run_epoch==2);
+
+    write_fixture(snapshot, "{\"run_id\":\"run-b\",\"scene_revision\":\"revision-b\",\"tick\":3}");
+    finish_client(&w, CLIENT_SAMPLE, 1,
+                  "{\"status\":\"ready\",\"run_id\":\"run-a\",\"scene_revision\":\"revision-a\"}", 0);
+    assert(!strcmp(w.run_id,"run-b") && !strcmp(w.revision,"revision-b") && w.run_epoch==3);
+    assert(!strcmp(w.author_revision,"new-scene-revision"));
+    assert(!w.inspection && json_object_get_int(get(w.snapshot,"tick"))==3);
+    finish_client(&w, CLIENT_CONTROL, 1, "{\"status\":\"pending\"}", 0);
+    finish_client(&w, CLIENT_INSPECT, 1, "{\"error\":\"run-a failed\"}", 1);
+    assert(!w.retry_control && !strcmp(w.message,"Attached to the active run."));
+    strcpy(w.last_command_id, "command-b");
+    strcpy(w.last_action, "pause");
+    finish_client(&w, CLIENT_CONTROL, 3, "{\"status\":\"pending\",\"command_id\":\"command-b\"}", 0);
+    assert(w.retry_control && !strcmp(w.last_command_id,"command-b"));
+    finish_client(&w, CLIENT_CONTROL, 3,
+                  "{\"status\":\"applied\",\"command_id\":\"command-b\",\"run_id\":\"run-b\","
+                  "\"scene_revision\":\"revision-b\",\"tick\":3}", 0);
+    assert(!w.retry_control && !strcmp(w.message,"pause: applied at tick 3"));
+
+    w.sample_args = json_tokener_parse("{\"request_id\":\"sample-b\"}");
+    finish_client(&w, CLIENT_SAMPLE, 3,
+                  "{\"status\":\"ready\",\"run_id\":\"run-b\",\"scene_revision\":\"revision-b\","
+                  "\"request_id\":\"other\",\"preview\":{}}", 0);
+    assert(!w.inspection && !w.sample_args);
+    w.sample_args = json_tokener_parse("{\"request_id\":\"sample-b\"}");
+    finish_client(&w, CLIENT_SAMPLE, 3,
+                  "{\"status\":\"ready\",\"run_id\":\"run-b\",\"scene_revision\":\"revision-b\","
+                  "\"request_id\":\"sample-b\",\"preview\":{}}", 0);
+    assert(w.inspection && !w.sample_args);
+    assert(unlink(active)==0);
+    read_snapshot(&w);
+    assert(!w.snapshot && !w.inspection && !w.run_id[0] && w.run_epoch==4);
+    assert(unlink(snapshot)==0 && rmdir(run_dir)==0 && unlink(w.response)==0);
+    snprintf(run_dir, sizeof(run_dir), "%s/runs", dir);
+    assert(rmdir(run_dir)==0 && rmdir(dir)==0);
+}
 int main(void) {
+    active_run_replacement();
     SDL_setenv("SDL_VIDEODRIVER","dummy",1);assert(!SDL_Init(SDL_INIT_VIDEO));assert(!TTF_Init());
     SDL_Window *window=SDL_CreateWindow("fixture",0,0,800,400,SDL_WINDOW_SHOWN);assert(window);
     SDL_Renderer *renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);assert(renderer);SDL_RenderSetLogicalSize(renderer,800,400);

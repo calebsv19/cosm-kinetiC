@@ -1,5 +1,8 @@
 #include "app/menu/menu_state.h"
 
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,22 +30,43 @@ void menu_begin_headless_frames_edit(SceneMenuInteraction *ctx) {
     ctx->editing_headless_frames = true;
 }
 
-void menu_finish_headless_frames_edit(SceneMenuInteraction *ctx, bool apply) {
-    if (!ctx || !ctx->editing_headless_frames) return;
+static bool only_trailing_space(const char *end) {
+    while (isspace((unsigned char)*end)) ++end;
+    return *end == '\0';
+}
+
+static bool scenario_float(const TextInputField *input, float *out) {
+    const char *value = text_input_value(input);
+    char *end = NULL;
+    errno = 0;
+    float parsed = strtof(value, &end);
+    if (end == value || !only_trailing_space(end) || errno == ERANGE || !isfinite(parsed)) {
+        return false;
+    }
+    *out = parsed;
+    return true;
+}
+
+bool menu_finish_headless_frames_edit(SceneMenuInteraction *ctx, bool apply) {
+    if (!ctx || !ctx->editing_headless_frames) return true;
+    bool valid = true;
     if (apply) {
         const char *value = text_input_value(&ctx->headless_frames_input);
-        if (value && value[0]) {
-            char *end = NULL;
-            long frames = strtol(value, &end, 10);
-            if (end != value) {
-                if (frames < 0) frames = 0;
-                menu_settings_shell_set_headless_frame_count(&ctx->settings_shell, (int)frames);
-                ctx->quality_index = ctx->settings_shell.draft.quality_index;
-            }
+        char *end = NULL;
+        errno = 0;
+        long frames = strtol(value, &end, 10);
+        valid = end != value && only_trailing_space(end) && errno != ERANGE &&
+                frames >= INT_MIN && frames <= INT_MAX;
+        if (valid) {
+            menu_settings_shell_set_headless_frame_count(&ctx->settings_shell, (int)frames);
+            ctx->quality_index = ctx->settings_shell.draft.quality_index;
+        } else {
+            menu_set_status(ctx, "Frame count requires a whole number. Previous value kept.", false);
         }
     }
     text_input_end(&ctx->headless_frames_input);
     ctx->editing_headless_frames = false;
+    return valid;
 }
 
 void menu_begin_viscosity_edit(SceneMenuInteraction *ctx) {
@@ -56,21 +80,22 @@ void menu_begin_viscosity_edit(SceneMenuInteraction *ctx) {
     ctx->editing_viscosity = true;
 }
 
-void menu_finish_viscosity_edit(SceneMenuInteraction *ctx, bool apply) {
-    if (!ctx || !ctx->editing_viscosity) return;
+bool menu_finish_viscosity_edit(SceneMenuInteraction *ctx, bool apply) {
+    if (!ctx || !ctx->editing_viscosity) return true;
+    bool valid = true;
     if (apply && ctx->cfg) {
-        const char *value = text_input_value(&ctx->viscosity_input);
-        if (value && value[0]) {
-            char *end = NULL;
-            double v = strtod(value, &end);
-            if (end != value && isfinite(v)) {
-                menu_settings_shell_set_velocity_damping(&ctx->settings_shell, (float)v);
-                ctx->quality_index = ctx->settings_shell.draft.quality_index;
-            }
+        float value;
+        valid = scenario_float(&ctx->viscosity_input, &value);
+        if (valid) {
+            menu_settings_shell_set_velocity_damping(&ctx->settings_shell, value);
+            ctx->quality_index = ctx->settings_shell.draft.quality_index;
+        } else {
+            menu_set_status(ctx, "Viscosity requires a finite number. Previous value kept.", false);
         }
     }
     text_input_end(&ctx->viscosity_input);
     ctx->editing_viscosity = false;
+    return valid;
 }
 
 void menu_begin_inflow_edit(SceneMenuInteraction *ctx) {
@@ -83,21 +108,22 @@ void menu_begin_inflow_edit(SceneMenuInteraction *ctx) {
     ctx->editing_inflow = true;
 }
 
-void menu_finish_inflow_edit(SceneMenuInteraction *ctx, bool apply) {
-    if (!ctx || !ctx->editing_inflow) return;
+bool menu_finish_inflow_edit(SceneMenuInteraction *ctx, bool apply) {
+    if (!ctx || !ctx->editing_inflow) return true;
+    bool valid = true;
     if (apply && ctx->cfg) {
-        const char *value = text_input_value(&ctx->inflow_input);
-        if (value && value[0]) {
-            char *end = NULL;
-            double v = strtod(value, &end);
-            if (end != value && isfinite(v)) {
-                menu_settings_shell_set_tunnel_inflow_speed(&ctx->settings_shell, (float)v);
-                ctx->quality_index = ctx->settings_shell.draft.quality_index;
-            }
+        float value;
+        valid = scenario_float(&ctx->inflow_input, &value);
+        if (valid) {
+            menu_settings_shell_set_tunnel_inflow_speed(&ctx->settings_shell, value);
+            ctx->quality_index = ctx->settings_shell.draft.quality_index;
+        } else {
+            menu_set_status(ctx, "Inflow speed requires a finite number. Previous value kept.", false);
         }
     }
     text_input_end(&ctx->inflow_input);
     ctx->editing_inflow = false;
+    return valid;
 }
 
 void menu_begin_input_root_edit(SceneMenuInteraction *ctx) {
