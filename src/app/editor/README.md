@@ -20,8 +20,10 @@ imports, emitters, boundaries, hit-stack arbitration, drag policy, and drawing.
   including Scene Physics, Object Physics, Source/Emitter, and diagnostics
   grouping. Keep long mesh/cache/Wind readouts in inspector/diagnostic
   surfaces rather than the always-on HUD.
-- `scene_editor_wind_setup.c` - retained Wind setup and writeback helpers for
-  `extensions.physics_sim.wind_tunnel`.
+- `scene_editor_wind_setup.c` – retained Wind controls and the editor JSON codec for
+  `extensions.physics_sim.wind_tunnel`. The codec reads and writes configuration
+  through `scene_editor_wind_json.h`. The editor session owns when to apply
+  it and mark it authored.
 - `scene_editor_canvas.c` – render-only canvas helper (draws objects/imports/emitters, tooltips, preset title, boundary flows).
 - `scene_editor_canvas_geom.c` – projection helpers, normalized ↔ pixel conversions, handle sizing, and object/import handle placement math.
 - `scene_editor_canvas_hit.c` – hit collection for emitters/objects/imports/boundary edges plus emitter-handle hit tests.
