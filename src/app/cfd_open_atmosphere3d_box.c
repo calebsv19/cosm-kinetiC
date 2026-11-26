@@ -5,16 +5,25 @@
 #include <math.h>
 #include <string.h>
 
-bool cfd_open_atmosphere3d_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3]) {
+static bool set_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3], bool grounded) {
     if (!s || !s->storage || s->steps || s->solid_box || !lo || !hi || !s->ground) return false;
+    if (grounded && lo[2] != 0) return false;
     for (int a = 0; a < 3; a++)
-        if (lo[a] < 1 || hi[a] <= lo[a] || hi[a] >= s->grid.n[a]) return false;
+        if (lo[a] < (grounded && a == 2 ? 0 : 1) || hi[a] <= lo[a] || hi[a] >= s->grid.n[a]) return false;
     if(!s->solid_work)s->solid_work = cfd_memory_calloc((size_t)5 * s->grid.count, sizeof(double));
     if (!s->solid_work) return false;
     memcpy(s->solid_lo, lo, sizeof(s->solid_lo));
     memcpy(s->solid_hi, hi, sizeof(s->solid_hi));
     s->solid_box = true;
     return true;
+}
+
+bool cfd_open_atmosphere3d_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3]) {
+    return set_box(s,lo,hi,false);
+}
+
+bool cfd_open_atmosphere3d_grounded_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3]) {
+    return set_box(s,lo,hi,true);
 }
 
 bool cfd_open_atmosphere3d_solid(const CfdOpenAtmosphere3d *s, int q) {

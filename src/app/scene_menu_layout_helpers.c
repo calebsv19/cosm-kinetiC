@@ -191,6 +191,9 @@ void scene_menu_update_dynamic_layout(SceneMenuInteraction *ctx,
     ctx->quit_button.rect.h = compact_h;
     ctx->quit_button.rect.x = left_margin;
     ctx->quit_button.rect.y = footer_y + (control_h - compact_h) / 2;
+    ctx->chemistry_button.rect = ctx->quit_button.rect;
+    ctx->chemistry_button.rect.x += ctx->quit_button.rect.w + 20;
+    ctx->chemistry_button.rect.w = 235;
 
     panel_y = list_top + compact_h + top_hint_h + 12;
     ctx->config_panel_rect = (SDL_Rect){panel_x, panel_y, panel_w, 0};

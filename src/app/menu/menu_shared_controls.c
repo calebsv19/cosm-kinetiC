@@ -49,6 +49,7 @@ void menu_shared_controls_sync(SceneMenuInteraction *c) {
     add(c,7,&c->input_root_edit_button.rect,enabled);add(c,8,&c->input_root_folder_button.rect,enabled);
     add(c,9,&c->output_root_edit_button.rect,enabled);add(c,10,&c->output_root_folder_button.rect,enabled);
     add(c,11,&c->output_root_show_button.rect,enabled);
+    add(c,18,&c->chemistry_button.rect,enabled);
     int width=c->window_lifecycle.observed.logical_width;
     if (width>0) {
         SDL_Rect inspect={width-240,0,240,38};

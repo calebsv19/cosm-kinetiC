@@ -31,6 +31,7 @@ static void value(struct json_object *o,const char *key,double v) {json_object_o
 static struct json_object *values(const double *v,int n,double scale,double offset) {
     struct json_object *a=json_object_new_array_ext(n);for(int q=0;q<n;q++)json_object_array_add(a,json_object_new_double(offset+scale*v[q]));return a;
 }
+#include "physics_sim_signed_airborne_io.h"
 static bool restore(CfdOpenAtmosphere3d *s,struct json_object *state) {
     int n=s->grid.count;double steps,work;
     if(!field(get(state,"face_velocity_m_s"),s->velocity,s->velocity_count) || !field(get(state,"pressure_pa"),s->pressure,n) ||
@@ -53,7 +54,7 @@ int main(int argc,char **argv) {
     bool domain=domain_movie || (argc==6 && !strcmp(argv[2],"--sparse-domain-qualification") && !strcmp(argv[4],"--samples-root"));
     bool qualification=domain || movie || (argc==6 && !strcmp(argv[2],"--sparse-qualification") && !strcmp(argv[4],"--samples-root"));
     struct stat st;if((argc!=2 && !qualification && !packet) || stat(request_path,&st) || st.st_size<=0 || st.st_size>256*1024*1024)return 2;
-    struct json_object *owned_steps=NULL;
+    struct json_object *owned_steps=NULL,*airborne_receipt=NULL;
     struct json_object *r=(packet?fp_read(request_path):json_object_from_file(request_path)),*result=NULL;CfdOpenAtmosphere3d s={0};double *input=NULL;int status=1;
     CfdMemoryBudget memory={.limit_bytes=128*1024*1024};CfdMemoryBudget *prior=cfd_memory_scope(&memory);
     double nd[3],length[3],rho,mu,cp,ref,k,d,dt,pressure[2],ambient[2],smoke[2],gravity,beta,contrast;int grid[3];
@@ -120,14 +121,21 @@ int main(int argc,char **argv) {
     else if(strcmp(horizontal,"periodic_xy"))goto done;
     struct json_object *box=get(r,"solid_box");
     if(box) {
+        const char *schema=json_object_get_string(get(box,"schema"));
+        if(!schema)goto done;
+        const bool grounded=!strcmp(schema,"physics_sim_grounded_box/v1");
+        if(!grounded && strcmp(schema,"physics_sim_stationary_box/v1"))goto done;
         double bounds[2][3];int lo[3],hi[3];
         if(!field(get(box,"lower_m"),bounds[0],3) || !field(get(box,"upper_m"),bounds[1],3))goto done;
         for(int a=0;a<3;a++) {
             double l=bounds[0][a]/s.grid.h[a],h=bounds[1][a]/s.grid.h[a];
-            if(!isfinite(l) || !isfinite(h) || fabs(l-round(l))>1e-10 || fabs(h-round(h))>1e-10 || l<1 || h>=grid[a])goto done;
+            if(!isfinite(l) || !isfinite(h) || fabs(l-round(l))>1e-10 ||
+               fabs(h-round(h))>1e-10 || l<(grounded && a==2 ? 0 : 1) ||
+               h<0 || h>=grid[a])goto done;
             lo[a]=(int)round(l);hi[a]=(int)round(h);
         }
-        if(!cfd_open_atmosphere3d_box(&s,lo,hi))goto done;
+        if(grounded ? !cfd_open_atmosphere3d_grounded_box(&s,lo,hi)
+                    : !cfd_open_atmosphere3d_box(&s,lo,hi))goto done;
     }
     if(!physics_viscous_wall_load(&s,r) || (s.viscous_wall_curvature && qualification))goto done;
     if(!physics_open_wind_load(&s,r) || !physics_open_weather_load(&s,&s.weather,r) || (s.weather.enabled && qualification))goto done;
@@ -175,6 +183,11 @@ int main(int argc,char **argv) {
     double start=s.time;struct json_object *steps=get(r,"steps");
     if(!steps || !json_object_is_type(steps,json_type_array) || json_object_array_length(steps)>256)goto done;
     if(exterior_work30 && ((size_t)s.steps+json_object_array_length(steps)>PHYSICS_EXTERIOR_STEPS))goto done;
+    struct json_object *airborne=NULL;
+    if(json_object_object_get_ex(r,"signed_airborne",&airborne)) {
+        if(qualification || packet || !state || json_object_array_length(steps)!=20 ||
+           !signed_airborne(&s,airborne,&airborne_receipt))goto done;
+    }
     /* All setup/restore owners copied their values. Retain just the immutable
      * source steps for this bounded128 lane, avoiding dense request overlap. */
     if(gust128){owned_steps=json_object_get(steps);json_object_put(r);r=NULL;}
@@ -215,6 +228,7 @@ int main(int argc,char **argv) {
     physics_inert_fields(&object,&s,result,state_out);
     physics_scalar_profile_fields(&s,result,state_out);
     physics_viscous_wall_fields(&s,result,state_out);
+    if(airborne_receipt)json_object_object_add(result,"signed_airborne",json_object_get(airborne_receipt));
     json_object_object_add(result,"state",state_out);value(result,"numerical_peak_bytes",(double)memory.peak_bytes);
     if(gust128 && physics_gust128_rss()>((size_t)4*1024*1024*1024))goto done;
     if(packet){if(!fp_write(result,(size_t)output_bytes)){fputs("field packet output bound or IO rejection\n",stderr);goto done;}if(gust128){size_t rss=physics_gust128_rss();fprintf(stderr,"gust128 numerical_peak=%zu rss_peak=%zu decoded_setup_released=1\n",memory.peak_bytes,rss);if(rss>((size_t)4*1024*1024*1024))goto done;}status=0;goto done;}
@@ -227,6 +241,7 @@ done:
     if(status && s.step_rejection)fprintf(stderr,"attempted projection residual=%.17g divergence=%.17g\n",s.attempted_projection_residual,s.attempted_projection_divergence);
     if(status && s.step_rejection && !strcmp(s.step_rejection,"scalar cumulative work budget"))fprintf(stderr,"scalar work used=%llu requested=%llu limit=%llu remaining=%llu\n",s.scalar_work_cells,s.scalar_work_requested,s.max_scalar_work_cells,s.max_scalar_work_cells>=s.scalar_work_cells?s.max_scalar_work_cells-s.scalar_work_cells:0);
     if(status)fprintf(stderr,"open atmosphere policy, divergence, CFL, flux budget or contrast rejection; memory peak=%zu limit=%zu rejected=%zu failure=%d request=%zu\n",memory.peak_bytes,memory.limit_bytes,memory.rejected_allocations,memory.last_failure,memory.last_requested_bytes);
+    if(airborne_receipt)json_object_put(airborne_receipt);
     if(result)json_object_put(result);
     if(owned_steps)json_object_put(owned_steps);
     if(r)json_object_put(r);

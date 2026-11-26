@@ -1,0 +1,10 @@
+#ifndef PHYSICS_SIM_CHEMISTRY_INSPECTOR_H
+#define PHYSICS_SIM_CHEMISTRY_INSPECTOR_H
+
+#include <json-c/json.h>
+#include "app/session_workspace_ui.h"
+
+void chemistry_inspect_capture(SessionText *font, SDL_Renderer *renderer,
+                               struct json_object *report);
+
+#endif

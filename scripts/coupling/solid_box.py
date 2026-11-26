@@ -10,7 +10,8 @@ def topology(config):
     if box is None:
         return [0] * math.prod(config['grid'])
     keys(box, ('schema', 'lower_m', 'upper_m', 'velocity_boundary', 'thermal_boundary'))
-    require(box['schema'] == 'physics_sim_stationary_box/v1', 'solid box schema')
+    grounded = box['schema'] == 'physics_sim_grounded_box/v1'
+    require(grounded or box['schema'] == 'physics_sim_stationary_box/v1', 'solid box schema')
     require(box['velocity_boundary'] == 'no_slip' and box['thermal_boundary'] == 'insulated', 'solid boundary policy')
     require(config['boundary_policy']['vertical'] == 'solid_bottom_open_top', 'box requires ground/open top')
     bounds = []
@@ -25,7 +26,10 @@ def topology(config):
             indices.append(round(index))
         bounds.append(indices)
     lo, hi = bounds
-    require(all(1 <= a < b < count for a, b, count in zip(lo, hi, config['grid'])), 'box must be interior')
+    minimum = (1, 1, 0 if grounded else 1)
+    require(all(m <= a < b < count for m, a, b, count in zip(minimum, lo, hi, config['grid'])),
+            'box must align inside the declared boundary')
+    require(not grounded or lo[2] == 0, 'grounded box must touch the floor')
     nx, ny, nz = config['grid']
     return [int(lo[0] <= i < hi[0] and lo[1] <= j < hi[1] and lo[2] <= k < hi[2])
             for k in range(nz) for j in range(ny) for i in range(nx)]

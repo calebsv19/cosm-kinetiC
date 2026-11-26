@@ -47,7 +47,7 @@ bool physics_sim_heated_face_exchange(CfdOpenAtmosphere3d *s,
 }
 
 static bool exchange_cells(CfdOpenAtmosphere3d *s,PhysicsSimHeatedFace *f,
-    double dt,int n,int first,int stride,double conductance,bool validated) {
+    double dt,int n,int first,int stride,double conductance,bool validated,const int *indices) {
     if(!s || !f || (!validated && !cfd_open_atmosphere3d_valid(s)) ||
        f->axis<0 || f->axis>2 || (f->side!=-1 && f->side!=1) ||
        !isfinite(dt) || dt<=0 || !isfinite(f->temperature_k) ||
@@ -63,7 +63,7 @@ static bool exchange_cells(CfdOpenAtmosphere3d *s,PhysicsSimHeatedFace *f,
     if(!isfinite(factor))return false;
     double *work=cfd_memory_calloc((size_t)n,sizeof(double));
     if(!work)return false;
-    for(int t=0;t<n;t++)work[t]=s->energy[(first>=0?first+t*stride:cell(s,f,t))];
+    for(int t=0;t<n;t++)work[t]=s->energy[(indices?indices[t]:first>=0?first+t*stride:cell(s,f,t))];
     double ts=(f->temperature_k-s->reference_k)+f->temperature_correction_k, transfer=0;
     if(!isfinite(ts) || ts<0){cfd_memory_free(work);return false;}
     bool ok=true;
@@ -79,7 +79,7 @@ static bool exchange_cells(CfdOpenAtmosphere3d *s,PhysicsSimHeatedFace *f,
     }
     if(!isfinite(f->gas_to_surface_j+transfer) || !isfinite(s->reference_k+ts))ok=false;
     if(ok) {
-        for(int t=0;t<n;t++)s->energy[(first>=0?first+t*stride:cell(s,f,t))]=work[t];
+        for(int t=0;t<n;t++)s->energy[(indices?indices[t]:first>=0?first+t*stride:cell(s,f,t))]=work[t];
         f->temperature_k=s->reference_k+ts;
         f->temperature_correction_k=ts-(f->temperature_k-s->reference_k);
         f->gas_to_surface_j+=transfer;
@@ -92,7 +92,38 @@ bool physics_sim_heated_face_exchange_depth(CfdOpenAtmosphere3d *s,
     PhysicsSimHeatedFace *f,double dt,double depth) {
     int layers,n;
     if(!support(s,f,depth,&layers,&n))return false;
-    return exchange_cells(s,f,dt,n,-1,1,f->h_w_m2_k*s->grid.area[f->axis]/layers,false);
+    return exchange_cells(s,f,dt,n,-1,1,f->h_w_m2_k*s->grid.area[f->axis]/layers,false,NULL);
+}
+
+bool physics_sim_heated_floor_valid(const CfdOpenAtmosphere3d *s,
+    double depth,const int b[4]) {
+    if(!s || !b || !s->ground || !isfinite(depth) || depth<=0 ||
+       b[0]<0 || b[1]<0 || b[2]<=b[0] || b[3]<=b[1] ||
+       b[2]>s->grid.n[0] || b[3]>s->grid.n[1])return false;
+    double layers=depth/s->grid.h[2];
+    if(layers<1 || layers>s->grid.n[2] || fabs(layers-round(layers))>1e-10)return false;
+    for(int k=0;k<(int)round(layers);k++)
+        for(int j=b[1];j<b[3];j++)
+            for(int i=b[0];i<b[2];i++)
+                if(cfd_open_atmosphere3d_solid(s,(k*s->grid.n[1]+j)*s->grid.n[0]+i))return false;
+    return true;
+}
+
+bool physics_sim_heated_floor_exchange(CfdOpenAtmosphere3d *s,
+    PhysicsSimHeatedFace *f,double dt,double depth,const int b[4]) {
+    if(!f || f->axis!=2 || f->side!=1 || !physics_sim_heated_floor_valid(s,depth,b))return false;
+    int layers=(int)round(depth/s->grid.h[2]);
+    int count=layers*(b[2]-b[0])*(b[3]-b[1]);
+    int *indices=cfd_memory_calloc((size_t)count,sizeof(*indices));
+    if(!indices)return false;
+    int at=0;
+    for(int k=0;k<layers;k++)
+        for(int j=b[1];j<b[3];j++)
+            for(int i=b[0];i<b[2];i++)
+                indices[at++]=(k*s->grid.n[1]+j)*s->grid.n[0]+i;
+    bool ok=exchange_cells(s,f,dt,count,-1,1,f->h_w_m2_k*s->grid.area[2]/layers,false,indices);
+    cfd_memory_free(indices);
+    return ok;
 }
 
 /* Prescribed-flow diagnostic: a nonlocal full-cross-section exchange slab.
@@ -106,7 +137,7 @@ bool physics_sim_heated_slab_exchange(CfdOpenAtmosphere3d *s,
     int first=(int)round(a)*s->plane,n=((int)round(b)-(int)round(a))*s->plane;
     if(n<=0)return false;
     double area=s->grid.length[0]*s->grid.length[1];
-    return exchange_cells(s,f,dt,n,first,1,f->h_w_m2_k*area/n,false);
+    return exchange_cells(s,f,dt,n,first,1,f->h_w_m2_k*area/n,false,NULL);
 }
 
 /* One bottom-layer strip per x cell, spanning y. Atomic across all columns.
@@ -123,7 +154,7 @@ bool physics_sim_heated_columns_exchange(CfdOpenAtmosphere3d *s,
     for(int i=0;i<count;i++)copy[i]=faces[i];
     bool ok=true;
     for(int i=0;i<count&&ok;i++)ok=exchange_cells(s,&copy[i],dt,s->grid.n[1],i,
-        count,copy[i].h_w_m2_k*s->grid.area[2],true);
+        count,copy[i].h_w_m2_k*s->grid.area[2],true,NULL);
     if(ok)for(int i=0;i<count;i++)faces[i]=copy[i];
     else for(int i=0;i<s->plane;i++)s->energy[i]=saved[i];
     cfd_memory_free(saved);cfd_memory_free(copy);return ok;

@@ -1,0 +1,13 @@
+{
+  "schema": "physics_scene_sr3_acceptance/v1",
+  "gas_object_absolute_closure_j": 1e-9,
+  "native_independent_exchange_absolute_error_j": 1e-9,
+  "minimum_reference_object_rise_k": 1e-6,
+  "refinement_compare_from_s": 0.4,
+  "refinement_max_consumed_heat_relative_difference": 0.1,
+  "refinement_max_gas_energy_relative_difference": 0.05,
+  "refinement_heat_floor_j": 1e-8,
+  "refinement_gas_floor_j": 1e-6,
+  "duration_s": 1.2,
+  "physical_convergence_claim": false
+}

@@ -113,25 +113,21 @@ The bundle smoke also writes a shared report under
 
 ## Version Wording
 
-Use this wording:
+Report the surface you inspected. Read these files in the selected checkout:
 
-- Public desktop current: `kinetiC 0.3.2` macOS arm64.
-- Source checkout program version: `physics_sim 0.4.0` from `VERSION`.
-- Worker source version: `physics_sim_headless_worker 0.3.4` from the
-  independently owned `WORKER_VERSION` surface.
-- The worker-only transition leaves the source program version unchanged and
-  preserves it in package provenance.
-- Local headless proof uses the source checkout, not the public desktop ZIP.
-- Worker package evidence is separate from public desktop package evidence.
-- Worker packages are internal/fleet package-root artifacts unless a future
-  public release explicitly publishes them as downloads.
-- There is no public remote submission API in this contract.
-- Source versions above are preparation targets; released desktop and registered
-  worker remain `0.3.2` and `0.3.3` until Decision 2 completes.
+| Question | Evidence |
+| --- | --- |
+| Which program source am I using? | [VERSION](../VERSION). Record the checkout revision when it matters for reproducibility. |
+| Which worker source would this checkout package? | [WORKER_VERSION](../WORKER_VERSION). A worker-only version change keeps the program version in its package provenance. |
+| Which desktop release is public? | Use the approved publication record and its public readback for the selected platform. |
+| Which worker is registered or running? | Use Registry readback for the registered package. Use the selected host’s runtime evidence for a claim about what is loaded. |
 
-Do not describe PhysicsSim worker source `0.3.4` or program source `0.4.0` as
-the public desktop current unless a future approved desktop release updates
-website metadata, production-registry state, and public readback.
+In the CodeWork workspace, follow the [Registry guide to operational data and loaded state](../../../production_registry/README.md#source-data-and-loaded-state) to locate the active Registry and identify the evidence for a running worker.
+
+A local headless run establishes source-checkout behavior. Public desktop
+packages and internal worker packages have separate release evidence. Worker
+packages remain internal unless separately published, and this public
+source-checkout workflow provides no remote submission API.
 
 ## Exclusions
 

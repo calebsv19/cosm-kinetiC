@@ -1,5 +1,126 @@
 # Chemistry experiment workspace (development source)
 
+## Start from the PhysicsSim menu
+
+In a PhysicsSim Main Edit source build, choose **Chemistry Experiments**.
+Select **Species transport** or **Wet-film capture**, review the draft and
+select **Apply / New**. Draft changes take effect on the new experiment.
+The accepted run shows the model, tick, time, species and slice. The film
+inspector adds impact time, film inventory, and water and energy residuals.
+
+The transport preset takes the RC2 transport library. The resolved
+film preset takes the water-enabled phase library. Use **Choose engine**
+for the current preset, or set `PHYSICS_SIM_CHEMISTRY_TRANSPORT_LIBRARY`
+and `PHYSICS_SIM_CHEMISTRY_PHASE_LIBRARY` before launching. A fresh engine
+can be built with `scripts/build_chemistry_transport.py --output DIR` or
+`scripts/build_chemistry_phase.py --water --output DIR`, respectively.
+Each builder requires a fresh output directory. The Python worker and
+source fixture remain dependencies of this development workflow.
+
+Wet-film capture starts with 60% uniform initial gas relative humidity.
+The draft changes it in five percentage point increments. Pressure,
+temperature, geometry and timestep come from the curated fixture.
+This preset assumes perfect sticking on a prewetted film.
+
+**Save** writes a new session in `data/runtime/chemistry` or the directory
+set via `PHYSICS_SIM_CHEMISTRY_ROOT`. **Browse saves** uses the system file
+picker. Select the engine compatible with the saved model before opening
+it. The worker verifies the original checkpoint identity and report.
+**Run** or **Step** continues from the accepted tick.
+
+## Run history and comparison
+
+**Save** in the menu workflow writes a `chemistry-run/v1` record for
+species transport and resolved wet-film capture. It contains the full
+accepted session and exact checkpoint, the model and engine identity,
+adapter and configuration hashes, property sources, and boundary policy.
+The sampler records time in seconds, a point every 100 ticks, and the saved
+endpoint. It retains up to 512 scheduled points. Species transport records
+each species inventory in moles. Wet-film capture records film water,
+airborne water, and water and energy residuals.
+
+Choose **Compare saved runs**, then **Browse A** and **Browse B** to select
+two records. **Next observation** cycles through shared measurements for
+the same model. Both traces use the same time and value axes, and the
+view shows each record's provenance and final value. Comparing a record
+does not load it into the active experiment or require its engine.
+
+To continue from a saved record, use **Open path** or **Browse saves**
+with the compatible engine, then **Run** or **Step**. Historical
+`rc3-session/v1` saves still reopen. For either tracked model, saving
+again from the menu begins the observation history at the reopened tick.
+Other model saves continue to use their existing session format.
+
+Headless can produce the same record from the same input configuration,
+engine and accepted endpoint:
+
+```sh
+python3 -B scripts/chemistry_run.py --library /path/to/compatible.dylib \
+  --config /path/to/config.json --steps 301 --output /path/to/new-run.json
+```
+
+Use `--resume` in place of `--config` to continue from a record or
+compatible historical session. The output must be a new path. Fixed
+sampling ticks keep the record independent of desktop batch boundaries.
+
+## Measured PMMA comparison
+
+From **Chemistry Experiments**, choose **Compare saved runs**, then
+**Measured PMMA**. Select **Mass** or **Back temperature** and use the
+trace arrows to browse the three mass traces and eight back-temperature
+traces. The plot uses time in seconds, mass in grams, and temperature in
+kelvin. It shows the measurement and the frozen slab prediction for each
+specimen. The header identifies the published validation data, trace
+digest, calibration, property choice, mesh and timestep.
+
+The default uses retained constant properties and the two-pool
+powder kinetics. **Switch property model** selects the retained
+linear-offset DSC alternative using the same measured samples. The view
+computes half-mass delay as predicted minus measured crossing time and
+early temperature bias as the mean predicted minus measured temperature
+from 40 to 80 seconds inclusive. The mass comparison uses the original
+tared scoring window through the last sample at or above 5% initial mass.
+The display does not invoke the fitter or change an active experiment.
+
+The fixture identifies the pinned calibration and validation separately.
+The measurement set does not resolve release composition, and the FSRI
+and UMD calorimetry budgets still disagree. `scripts/chemistry_pmma_comparison.py`
+can independently replay the frozen slab choices against the pinned
+raw CSVs using the existing solver. It requires the recorded calibration
+file and verifies the input hashes and exact result curves.
+
+## RC8 solved-flow benchmark
+
+Build the native mixture engine with
+`python3 -B scripts/build_mixture.py --library --output /absolute/fresh-engine`.
+Select the resulting `mixture.dylib` in the Chemistry workspace and open
+`data/chemistry/solved_flow_passive_v1.json` or
+`data/chemistry/solved_flow_reacting_v1.json`. The two fixtures share the
+same geometry, initially separate species and small pressure perturbation.
+The passive preset keeps the rate at zero. The reacting preset uses the
+existing RC8 rate law and coefficient.
+
+The benchmark uses a periodic box with 32 axial cells and a 4 × 4 lateral
+grid. The native mixture solver computes motion from pressure and advances
+all species using one HLLC mass flux with equal-D Fick diffusion. Stored
+energy includes formation-inclusive internal energy and kinetic energy.
+Pressure work travels with the advective energy flux. Diffusion carries
+each species' full enthalpy. Reaction changes species and temperature at
+fixed total energy, with no separate heat source. Bounds are 500–1500 K
+and 10 kPa–2 MPa. The prescribed common diffusivity is a benchmark input.
+
+To run headless, use `scripts/chemistry_solved_flow.py` with `--library`,
+`--config`, `--steps` and a fresh `--output` path. The output is an exact
+Chemistry session accepted by **Open path**. Headless continuation uses
+`--resume` in place of `--config`. The same engine and adapter identities
+are required for restart. The report retains species and element balances,
+formation-inclusive energy, pressure, velocity, and local reaction
+extent. The periodic proof covers the selected closed benchmark. Room
+boundaries, material release, and calibrated flow and reaction rates have
+separate qualification.
+
+## Direct development launch
+
 Launch `physics_sim --chemistry-workspace /absolute/experiment-root` with
 `PHYSICS_SIM_CHEMISTRY_LIBRARY` pointing to the qualified RC2 transport library.
 The root parent must exist. This source-only mode needs the checkout's Python3
@@ -280,3 +401,20 @@ drag and a stationary-wall momentum ledger. The saved `normal_momentum`
 report separates gas momentum, parcel momentum, impact and wall traction
 impulses, and drag and phase contributions. The gas normal velocity is
 depth-averaged on the existing along-wall mesh.
+
+Open `data/chemistry/resolved_film_capture_v1.json` with the water interface
+library for the height-resolved RC7 gas and film benchmark. The native slice
+shows the bottom gas row and film inventory. Saved `resolved_gas` reports
+include row-major pressure and normal velocity, bottom and top wall pressure,
+the pressure and impact impulses, and both normal momentum residuals.
+
+Load `data/chemistry/methane_fuel_limited_v1.json` or
+`data/chemistry/methane_oxygen_limited_v1.json` for the sealed RC8 methane
+reactor. The workspace shows pressure, temperature, element and energy
+residuals, and reaction extent. `methane_solid_feed_v1.json` includes a
+finite synthetic methane source and carbon residue.
+`methane_two_zone_v1.json` starts methane and oxygen in separate chambers
+and exchanges gas and its energy at a prescribed rate. Its workspace
+readout shows peak pressure and temperature, and the saved report contains
+zone-specific pressure and oxidation extents. Solid species slices show
+moles per chamber volume.

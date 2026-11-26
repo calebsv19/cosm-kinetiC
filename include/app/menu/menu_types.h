@@ -69,6 +69,7 @@ typedef struct SceneMenuInteraction {
     MenuButton cache_show_button;
     MenuButton edit_button;
     MenuButton quit_button;
+    MenuButton chemistry_button;
     MenuButton grid_dec_button;
     MenuButton grid_inc_button;
     MenuButton substeps_dec_button;

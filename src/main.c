@@ -6,6 +6,7 @@
 
 #include "app/app_config.h"
 #include "app/chemistry/workspace.h"
+#include "app/scene_runtime_workspace.h"
 #include "app/data_paths.h"
 #include "app/scene_controller.h"
 #include "app/session_workspace.h"
@@ -89,6 +90,8 @@ static bool physics_sim_apply_startup_root_fallbacks(AppConfig *cfg,
 }
 
 int physics_sim_app_main_legacy(int argc, char **argv) {
+    if (argc >= 2 && strcmp(argv[1], "--scene-experiment") == 0)
+        return physics_sim_scene_runtime_workspace_run(argc > 2 ? argv[2] : NULL);
     if (argc >= 2 && strcmp(argv[1], "--chemistry-workspace") == 0)
         return physics_sim_chemistry_workspace_run(argc > 2 ? argv[2] : NULL);
     if (argc >= 2 && strcmp(argv[1], "--agent-workspace") == 0) {
@@ -264,7 +267,16 @@ int physics_sim_app_main_legacy(int argc, char **argv) {
         return presets_saved && config_saved ? EXIT_SUCCESS : EXIT_FAILURE;
     }
 
+    int chemistry_test_result = getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST") ? 1 : 0;
     while (scene_menu_run(&cfg, &preset_state, &selection, &library, &shape_lib)) {
+        if (selection.chemistry_requested) {
+            int result = physics_sim_chemistry_workspace_open();
+            if (getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST")) {
+                chemistry_test_result = result;
+                break;
+            }
+            continue;
+        }
         CustomPresetSlot *slot = preset_library_get_slot(&library, selection.custom_slot_index);
         FluidScenePreset *preset_to_run = slot ? &slot->preset : &preset_state;
         if (selection.sim_mode == SIM_MODE_STRUCTURAL) {
@@ -322,7 +334,7 @@ int physics_sim_app_main_legacy(int argc, char **argv) {
         SDL_Quit();
     }
 
-    return presets_saved && config_saved ? EXIT_SUCCESS : EXIT_FAILURE;
+    return presets_saved && config_saved ? chemistry_test_result : EXIT_FAILURE;
 }
 
 int main(int argc, char **argv) {

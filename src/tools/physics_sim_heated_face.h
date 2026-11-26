@@ -29,6 +29,12 @@ bool physics_sim_heated_face_exchange_depth(CfdOpenAtmosphere3d *gas,
  * to preserve weak signals. Read-only; refuses invalid/unaligned support. */
 bool physics_sim_heated_face_sample(const CfdOpenAtmosphere3d *gas,
     const PhysicsSimHeatedFace *face, double depth_m, double *temperature_rise_k);
+/* Separate rectangular floor receiver, using the same exact pair law.
+ * Bounds are half-open native XY cell indices. */
+bool physics_sim_heated_floor_exchange(CfdOpenAtmosphere3d *gas,
+    PhysicsSimHeatedFace *face,double dt,double depth,const int bounds[4]);
+bool physics_sim_heated_floor_valid(const CfdOpenAtmosphere3d *gas,
+    double depth,const int bounds[4]);
 /* Full-XY exchange slab for prescribed-flow diagnostics, no solid box/wall.
  * Grid-aligned z bounds; area is domain XY area. Same conservative pair law. */
 bool physics_sim_heated_slab_exchange(CfdOpenAtmosphere3d *gas,

@@ -293,6 +293,7 @@ restart_menu:
 
     bool run = true;
     bool start_requested = false;
+    current_selection.chemistry_requested = false;
 
     SceneMenuInteraction ctx = {
         .cfg = cfg,
@@ -318,6 +319,7 @@ restart_menu:
         .cache_command_button = {.rect = {MENU_WIDTH - 820, MENU_HEIGHT - 80, 180, 50}, .label = "Copy Cache Cmd"},
         .cache_show_button = {.rect = {MENU_WIDTH - 620, MENU_HEIGHT - 80, 180, 50}, .label = "Show Cache"},
         .edit_button = {.rect = {MENU_WIDTH - 420, MENU_HEIGHT - 80, 180, 50}, .label = "Edit Preset"},
+        .chemistry_button = {.rect = {160, MENU_HEIGHT - 70, 235, 40}, .label = "Chemistry Experiments"},
         .quit_button = {.rect = {20, MENU_HEIGHT - 70, 120, 40}, .label = "Quit"},
         .grid_dec_button = {.rect = {MENU_WIDTH - 260, 180, 40, 40}, .label = "-"},
         .grid_inc_button = {.rect = {MENU_WIDTH - 100, 180, 40, 40}, .label = "+"},
@@ -447,6 +449,7 @@ restart_menu:
     KitUiWindowProbe window_probe;
     kit_ui_window_probe_init_sdl(&window_probe, "physics-menu");
     uint64_t presented_frames = 0;
+    bool preset_test_clicked = false;
     while (run) {
         int proof = kit_ui_window_probe_tick_sdl(&window_probe, ctx.window,
                          presented_frames, menu_window_probe_capture, &ctx);
@@ -512,6 +515,20 @@ restart_menu:
         physics_sim_workspace_authoring_host_set_viewport(&ctx.workspace_authoring,
                                                           win_w,
                                                           win_h);
+
+        if (!preset_test_clicked && presented_frames > 0 &&
+            getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST")) {
+            preset_test_clicked = true;
+            SDL_Event event = {0};
+            event.type = SDL_MOUSEBUTTONDOWN;
+            event.button.windowID = SDL_GetWindowID(ctx.window);
+            event.button.button = SDL_BUTTON_LEFT;
+            event.button.x = ctx.chemistry_button.rect.x + ctx.chemistry_button.rect.w / 2;
+            event.button.y = ctx.chemistry_button.rect.y + ctx.chemistry_button.rect.h / 2;
+            SDL_PushEvent(&event);
+            event.type = SDL_MOUSEBUTTONUP;
+            SDL_PushEvent(&event);
+        }
 
         InputCommands cmds;
         input_poll_events_with_wait(&cmds,
@@ -985,6 +1002,8 @@ restart_menu:
         }
         menu_draw_control_button(&ctx, &ctx.edit_button.rect, ctx.edit_button.label, ctx.font, false);
         menu_draw_control_button(&ctx, &ctx.quit_button.rect, ctx.quit_button.label, ctx.font, false);
+        menu_draw_control_button(&ctx, &ctx.chemistry_button.rect, ctx.chemistry_button.label,
+                                 ctx.font_small ? ctx.font_small : ctx.font, false);
 
         menu_draw_status_text(&ctx, win_w, win_h);
         physics_sim_workspace_authoring_overlay_draw(&ctx, win_w, win_h);

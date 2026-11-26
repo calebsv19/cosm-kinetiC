@@ -1,0 +1,14 @@
+{
+  "schema": "physics_scene_sr1_recipe/v1",
+  "scene_id": "sr1_static_block_v1",
+  "object_id": "sr_block",
+  "material_id": "sr_inert",
+  "coordinate_system": "right_handed_z_up_meters",
+  "lower_m": [0.375, 0.375, 0.0625],
+  "upper_m": [0.625, 0.625, 0.3125],
+  "grid": [16, 16, 16],
+  "required_capabilities": ["static_convex_collision", "aligned_insulated_gas_obstacle", "mesh_observation"],
+  "fluid_steps": 20,
+  "fluid_dt_s": 0.005,
+  "collision_ticks": 48
+}

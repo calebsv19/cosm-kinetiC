@@ -1,3 +1,7 @@
+## November 23 — saved scene experiment workflow (SR4)
+
+The optional source-checkout `--scene-experiment` window now opens and inspects a saved static-block experiment, explicitly resumes the existing joint Fire/Fluid host, and renders exact retained states. Native and headless operations share one guarded interface. This is Main Edit source-candidate behavior; installed/public packages are unchanged. See [workflow and compatibility](scene_runtime_sr4.md).
+
 ## 2026-11-04 — CP1 exterior-room development
 
 Typed room+exterior geometry and independent inventories are implemented in

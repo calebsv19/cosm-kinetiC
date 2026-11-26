@@ -80,6 +80,7 @@ bool cfd_open_atmosphere3d_valid(const CfdOpenAtmosphere3d *s);
 bool cfd_open_atmosphere3d_lateral(CfdOpenAtmosphere3d *s);
 int cfd_open_atmosphere3d_face(const CfdOpenAtmosphere3d *s, int axis, int i, int j, int k);
 bool cfd_open_atmosphere3d_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3]);
+bool cfd_open_atmosphere3d_grounded_box(CfdOpenAtmosphere3d *s, const int lo[3], const int hi[3]);
 bool cfd_open_atmosphere3d_solid(const CfdOpenAtmosphere3d *s, int q);
 bool cfd_open_atmosphere3d_blocked(const CfdOpenAtmosphere3d *s, int axis, int i, int j, int k);
 bool cfd_open_atmosphere3d_box_pressure(CfdOpenAtmosphere3d *s, double *residual);

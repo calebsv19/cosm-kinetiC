@@ -3,7 +3,8 @@
 #include "physics_sim_inert_coupling.h"
 #include <json-c/json.h>
 typedef struct {
-    bool enabled;
+    bool enabled,floor;
+    int floor_bounds[4];
     double depth_m,initial_k;
     PhysicsSimHeatedFace face;
 } PhysicsSimInertIo;

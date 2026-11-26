@@ -14,6 +14,7 @@ typedef struct SceneMenuResult {
 } SceneMenuResult;
 
 typedef struct SceneMenuSelection {
+    bool chemistry_requested;
     int  custom_slot_index;
     int  retained_scene_index;
     char retained_runtime_scene_path[512];

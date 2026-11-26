@@ -25,7 +25,8 @@ bool physics_inert_load(PhysicsSimInertIo *o,CfdOpenAtmosphere3d *s,
     struct json_object *saved=get(state,"inert_object");
     if(!config)return saved==NULL;
     double axis,side;
-    if(!schema(config,"physics_sim_inert_object/v1",7) ||
+    o->floor=schema(config,"physics_sim_floor_receiver/v1",8);
+    if((!o->floor && !schema(config,"physics_sim_inert_object/v1",7)) ||
        !number(config,"axis",&axis) || axis<0 || axis>2 || floor(axis)!=axis ||
        !number(config,"side",&side) || (side!=-1 && side!=1) ||
        !number(config,"initial_temperature_k",&o->initial_k) || o->initial_k<s->reference_k || o->initial_k>1e9 ||
@@ -33,6 +34,17 @@ bool physics_inert_load(PhysicsSimInertIo *o,CfdOpenAtmosphere3d *s,
        !number(config,"h_w_m2_k",&o->face.h_w_m2_k) || o->face.h_w_m2_k<0 || o->face.h_w_m2_k>1e9 ||
        !number(config,"support_depth_m",&o->depth_m) || o->depth_m<=0 || o->depth_m>1000)return false;
     o->face.axis=(int)axis;o->face.side=(int)side;o->face.temperature_k=o->initial_k;
+    if(o->floor) {
+        struct json_object *bounds=get(config,"floor_bounds_ij");
+        if(axis!=2 || side!=1 || !bounds || !json_object_is_type(bounds,json_type_array) ||
+           json_object_array_length(bounds)!=4)return false;
+        for(int i=0;i<4;i++) {
+            struct json_object *v=json_object_array_get_idx(bounds,(size_t)i);
+            if(!v || !json_object_is_type(v,json_type_int) || json_object_get_int64(v)<0 ||
+               json_object_get_int64(v)>s->grid.n[i%2])return false;
+            o->floor_bounds[i]=json_object_get_int(v);
+        }
+    }
     if(state && !json_object_is_type(state,json_type_null)) {
         double steps,time;
         if(!schema(saved,"physics_sim_inert_object_state/v1",6) ||
@@ -49,13 +61,15 @@ bool physics_inert_load(PhysicsSimInertIo *o,CfdOpenAtmosphere3d *s,
     if(o->face.temperature_k<s->reference_k || rise<0 ||
        fabs(o->face.temperature_correction_k)>rounding || !isfinite(delta) ||
        fabs(delta-o->face.gas_to_surface_j)>1e-9 ||
-       !physics_sim_heated_face_sample(s,&o->face,o->depth_m,&sample))return false;
+       !(o->floor?physics_sim_heated_floor_valid(s,o->depth_m,o->floor_bounds):
+                   physics_sim_heated_face_sample(s,&o->face,o->depth_m,&sample)))return false;
     o->enabled=true;return true;
 }
 
 bool physics_inert_step(PhysicsSimInertIo *o,CfdOpenAtmosphere3d *s,
     const double *energy,const double *smoke) {
     if(!o->enabled)return cfd_open_atmosphere3d_step(s,energy,smoke);
+    if(o->floor)return physics_sim_floor_coupling_step(s,&o->face,energy,smoke,o->depth_m,o->floor_bounds);
     return physics_sim_inert_coupling_step(s,&o->face,energy,smoke,o->depth_m,false);
 }
 

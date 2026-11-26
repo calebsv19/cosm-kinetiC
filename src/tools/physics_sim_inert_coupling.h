@@ -7,4 +7,7 @@
 bool physics_sim_inert_coupling_step(CfdOpenAtmosphere3d *gas,
     PhysicsSimHeatedFace *face,const double *source_j,const double *source_kg,
     double depth_m,bool fail_after_flow);
+bool physics_sim_floor_coupling_step(CfdOpenAtmosphere3d *gas,
+    PhysicsSimHeatedFace *face,const double *source_j,const double *source_kg,
+    double depth,const int bounds[4]);
 #endif

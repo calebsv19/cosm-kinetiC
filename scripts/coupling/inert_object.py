@@ -13,18 +13,32 @@ def validate(config,data=None):
     if o is None:
         if data is not None:require('inert_object' not in data,'object state without configuration')
         return
-    keys(o,('schema','axis','side','initial_temperature_k','capacity_j_k','h_w_m2_k','support_depth_m'))
-    require(o['schema']==CONFIG,'inert object schema');integer(o['axis'],0,2)
+    floor=o.get('schema')=='physics_sim_floor_receiver/v1'
+    keys(o,('schema','axis','side','initial_temperature_k','capacity_j_k','h_w_m2_k','support_depth_m',*(('floor_bounds_ij',) if floor else ())))
+    require(floor or o['schema']==CONFIG,'inert object schema');integer(o['axis'],0,2)
     require(type(o['side']) is int and o['side'] in (-1,1),'object face side')
     ref=config['properties']['reference_temperature_k']
     number(o['initial_temperature_k'],ref,1e9);number(o['capacity_j_k'],1e-12,1e12)
     number(o['h_w_m2_k'],0,1e9);number(o['support_depth_m'],1e-12,1000)
-    require('solid_box' in config,'object needs a stationary box')
-    box=config['solid_box'];axis=o['axis'];spacing=config['length_m'][axis]/config['grid'][axis]
+    axis=o['axis'];spacing=config['length_m'][axis]/config['grid'][axis]
     layers=o['support_depth_m']/spacing
     require(layers>=1 and abs(layers-round(layers))<=1e-10,'object support must align')
-    available=box['lower_m'][axis] if o['side']<0 else config['length_m'][axis]-box['upper_m'][axis]
-    require(o['support_depth_m']<=available+1e-12,'object support leaves gas domain')
+    if floor:
+        from .solid_box import topology
+        bounds=o['floor_bounds_ij']
+        require(axis==2 and o['side']==1 and type(bounds) is list and len(bounds)==4 and
+                all(type(v) is int for v in bounds),'rectangular floor receiver')
+        i,j,end_i,end_j=bounds
+        nx,ny,nz=config['grid']
+        require(0<=i<end_i<=nx and 0<=j<end_j<=ny and layers<=nz,'floor support bounds')
+        mask=topology(config)
+        require(all(not mask[(k*ny+y)*nx+x] for k in range(round(layers))
+                    for y in range(j,end_j) for x in range(i,end_i)),'floor support overlaps solid')
+    else:
+        require('solid_box' in config,'object needs a stationary box')
+        box=config['solid_box']
+        available=box['lower_m'][axis] if o['side']<0 else config['length_m'][axis]-box['upper_m'][axis]
+        require(o['support_depth_m']<=available+1e-12,'object support leaves gas domain')
     if data is None:return
     s=data.get('inert_object');keys(s,('schema','temperature_k','temperature_correction_k','gas_to_object_j','steps','time_s'))
     require(s['schema']==STATE,'object state schema')

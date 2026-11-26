@@ -3,6 +3,7 @@ import argparse,copy,json,math,os,tempfile
 from pathlib import Path
 from chemistry_reactor import fixture,digest
 from chemistry_transport import Spatial
+import chemistry_run_record as runs
 
 def preset(draft):
  if set(draft)!={'dimensions','diffusion','speed','dt','rate'}:raise ValueError('draft fields')
@@ -17,6 +18,18 @@ def preset(draft):
   x=i%n[0];rows.append([v*(1.5 if x<8 else .2),v*.2,v*(.2 if x<8 else 1.2),v*.1,v*.05,0,0])
  return dict(schema='rc2/v1',chemistry=chem,n=n,boundary=[0]*3,spacing_m=h,velocity_m_s=[draft['speed'],0,0],diffusion_m2_s=draft['diffusion'],dt_s=draft['dt'],reacting=True,initial_mol=rows)
 def make_model(library,config):
+ if config.get("schema")=="rc8-solved-flow/v1":
+  from chemistry_solved_flow import SolvedFlow
+  return SolvedFlow(library,config)
+ if config.get("schema")=="rc8-combustion-exchange/v1":
+  from chemistry_combustion_exchange import CombustionExchange
+  return CombustionExchange(config)
+ if config.get("schema")=="rc8-combustion/v1":
+  from chemistry_combustion import Combustion
+  return Combustion(config)
+ if config.get("schema")=="rc7-resolved-film-capture/v1":
+  from chemistry_resolved_film_capture import ResolvedFilmCapture
+  return ResolvedFilmCapture(library,config)
  if config.get("schema")=="rc7-normal-film-capture/v1":
   from chemistry_normal_film_capture import NormalFilmCapture
   return NormalFilmCapture(library,config)
@@ -81,6 +94,22 @@ def make_model(library,config):
   from chemistry_flow import Coupled
   return Coupled(library,config)
  return Spatial(library,config)
+def resolved_film_preset(library, humidity):
+    if type(humidity) not in (int, float) or not math.isfinite(humidity) or not 0 <= humidity <= 100:
+        raise ValueError("Initial gas relative humidity must be between 0 and 100%")
+    path = Path(__file__).resolve().parents[1] / "data/chemistry/resolved_film_capture_v1.json"
+    try:
+        config = json.loads(path.read_text())
+        if config["schema"] != "rc7-resolved-film-capture/v1":
+            raise ValueError("unexpected model schema")
+        carrier = config["film"]["carrier"]
+        cells = math.prod(carrier["n"])
+        carrier["gas_relative_humidity"] = [humidity / 100] * cells
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"Resolved film preset {path}: {error}") from error
+    return make_model(library, config)
+
+
 def packet(model):
  return dict(schema='rc3-session/v1',config=model.config,checkpoint=model.checkpoint(),report=model.report())
 def restore(library,session):
@@ -95,23 +124,77 @@ def publish_new(path,value):
   with os.fdopen(fd,'wb') as f:f.write(data);f.flush();os.fsync(f.fileno())
   os.link(tmp,path) # complete-file publication, refuses existing target
  finally:os.unlink(tmp)
-def execute(library,request):
- if set(request)!={'token','action','args'} or type(request['token'])!=int or request['token']<0:raise ValueError('request')
- action,args=request['action'],request['args']
- if action=='create':m=Spatial(library,preset(args))
- elif action=='open':
-  value=json.loads(Path(args['path']).read_text())
-  m=restore(library,value) if value.get('schema')=='rc3-session/v1' else make_model(library,value)
- else:
-  m=restore(library,args['session'])
-  if action=='advance':
-   steps=args['steps']
-   if type(steps)!=int or not 0<=steps<=1000:raise ValueError('batch steps')
-   m.advance(steps)
-  elif action=='reset':m=make_model(library,m.config)
-  elif action=='save':publish_new(args['path'],packet(m))
-  else:raise ValueError('action')
- return dict(token=request['token'],session=packet(m))
+def restore_run(library, saved):
+    session, history = runs.unpack(saved)
+    model = restore(library, session)
+    if saved["provenance"] != runs.provenance(session):
+        raise ValueError("run record adapter identity")
+    return model, history
+
+
+def execute(library, request):
+    required = {"token", "action", "args"}
+    if (not required <= request.keys() or request.keys() - required - {"record"} or
+            type(request["token"]) is not int or request["token"] < 0 or
+            type(request.get("record", False)) is not bool):
+        raise ValueError("request")
+    token, action, args = (request[key] for key in ("token", "action", "args"))
+    tracking = request.get("record", False)
+    history = None
+    if action == "inspect-pmma":
+        from chemistry_pmma_comparison import inspect, load_bundle
+        return dict(token=token, inspection=inspect(load_bundle(), args["kind"],
+                                                   args["index"], args["arm"]))
+    if action in ("open", "inspect-record"):
+        value = json.loads(Path(args["path"]).read_text())
+        if action == "inspect-record":
+            runs.unpack(value)
+            return dict(token=token, inspection={
+                "provenance": value["provenance"], "observations": value["observations"],
+                "record_sha256": value["sha256"],
+            })
+        if value.get("schema") == runs.SCHEMA:
+            model, history = restore_run(library, value)
+        elif value.get("schema") == "rc3-session/v1":
+            model = restore(library, value)
+        else:
+            model = make_model(library, value)
+    elif action == "create":
+        model = Spatial(library, preset(args))
+    elif action == "create-film":
+        model = resolved_film_preset(library, args["humidity_percent"])
+    else:
+        session = args["session"]
+        model = restore(library, session)
+        history = args.get("history")
+        if history is not None:
+            runs.validate_history(history, session["config"], session["report"])
+        elif tracking and runs.supported(model.config):
+            history = runs.start_history(model.config, session["report"])
+
+        if action == "advance":
+            steps = args["steps"]
+            if type(steps) is not int or not 0 <= steps <= 1000:
+                raise ValueError("batch steps")
+            runs.advance(model, steps, history)
+        elif action == "reset":
+            model = make_model(library, model.config)
+            tracking = tracking or history is not None
+            history = None
+        elif action != "save":
+            raise ValueError("action")
+
+    session = packet(model)
+    if history is None and tracking and runs.supported(model.config):
+        history = runs.start_history(model.config, session["report"])
+    if action == "save":
+        publish_new(args["path"], runs.record(session, history) if history is not None else session)
+    response = dict(token=token, session=session)
+    if history is not None:
+        response["history"] = history
+    return response
+
+
 def accept(token,response,current):
  """Same publication guard used by the native host: rejected results keep state."""
  return response['session'] if response.get('token')==token and 'session' in response else current
@@ -120,6 +203,6 @@ def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--library',required=True);p.add_argument('--input',required=True);p.add_argument('--output',required=True);a=p.parse_args()
  request=json.loads(Path(a.input).read_text())
  try:response=execute(a.library,request)
- except (ValueError,KeyError,TypeError,OSError,OverflowError) as e:response=dict(token=request.get('token'),error=str(e))
+ except (ValueError,KeyError,TypeError,OSError,OverflowError,AttributeError) as e:response=dict(token=request.get('token'),error=str(e))
  publish_new(a.output,response)
 if __name__=='__main__':main()

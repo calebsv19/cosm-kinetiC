@@ -2,6 +2,9 @@ Local UI package and visual review: [qualification](docs/ui_package_visual_revie
 
 # kinetiC (`physics_sim`)
 
+In the prepared CodeWork workspace, [create or reopen a saved Fire–Fluid heat experiment](docs/scene_runtime_sr4.md).
+Start the creation recipe at the CodeWork root. For the saved reference experiment, the [simulation starter](../../skills/headless-operations/references/simulation_quick_start.md#1-inspect-the-saved-block-at-06-seconds) sets the project and renderer paths. Run the guide’s reopen, render and resume commands from this checkout root. Only resume needs the exact producer.
+
 `kinetiC` is the packaged desktop product for the `physics_sim` program. It is
 an SDL-based desktop sandbox for interactive fluid, particle, rigid-body, and
 structural experiments. The current app boots into a scene menu where you can

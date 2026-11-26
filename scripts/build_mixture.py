@@ -9,14 +9,15 @@ SOURCES=['src/app/cfd_hotgas_caloric.c','src/app/cfd_mixture_thermo.c',
 HEADERS=['include/app/cfd_hotgas_caloric.h','include/app/cfd_mixture_thermo.h',
 'include/app/cfd_mixture3d.h','include/app/cfd_cartesian3d.h',
 'include/app/cfd_sparse_mg.h','include/app/cfd_memory.h']
-def build(output,sanitized=False,harness=False):
+def build(output,sanitized=False,harness=False,library=False):
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    entry='tests/cfd_mixture3d_test.c' if harness else 'src/tools/physics_sim_mixture_worker.c'
-    pins={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in SOURCES+HEADERS+[entry]}
-    binary=output/('native_test' if harness else 'physics_sim_mixture_worker')
+    entry=[] if library else ['tests/cfd_mixture3d_test.c' if harness else 'src/tools/physics_sim_mixture_worker.c']
+    pins={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in SOURCES+HEADERS+entry}
+    binary=output/('mixture.dylib' if library else 'native_test' if harness else 'physics_sim_mixture_worker')
     flags=['-std=c11','-Wall','-Wextra','-Werror','-fno-fast-math','-ffp-contract=off']
     flags+=['-O1','-g','-fsanitize=address,undefined','-fno-omit-frame-pointer'] if sanitized else ['-O2']
-    command=['clang',*flags,'-Iinclude',*SOURCES,entry,'-lm','-o',str(binary)]
+    if library: flags+=['-shared','-fPIC']
+    command=['clang',*flags,'-Iinclude',*SOURCES,*entry,'-lm','-o',str(binary)]
     result=subprocess.run(command,cwd=ROOT,text=True,capture_output=True)
     (output/'compiler.log').write_text(result.stdout+result.stderr)
     if pins!={p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in pins}:raise ValueError('build source drift')
@@ -28,5 +29,7 @@ def build(output,sanitized=False,harness=False):
     return binary
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
-    p.add_argument('--sanitized',action='store_true');p.add_argument('--harness',action='store_true')
-    a=p.parse_args();print(build(a.output,a.sanitized,a.harness))
+    p.add_argument('--sanitized',action='store_true')
+    kind=p.add_mutually_exclusive_group()
+    kind.add_argument('--harness',action='store_true');kind.add_argument('--library',action='store_true')
+    a=p.parse_args();print(build(a.output,a.sanitized,a.harness,a.library))

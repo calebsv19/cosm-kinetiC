@@ -1,0 +1,124 @@
+{
+  "schema": "rc8-combustion-exchange/v1",
+  "n": [
+    2,
+    1,
+    1
+  ],
+  "chemistry": {
+    "species": [
+      {
+        "id": "CH4"
+      },
+      {
+        "id": "O2"
+      },
+      {
+        "id": "CO2"
+      },
+      {
+        "id": "H2O"
+      },
+      {
+        "id": "N2"
+      },
+      {
+        "id": "synthetic_C2H4_solid"
+      },
+      {
+        "id": "carbon_residue"
+      }
+    ]
+  },
+  "exchange_rate_s": 1.2,
+  "zones": [
+    {
+      "schema": "rc8-combustion/v1",
+      "n": [
+        1,
+        1,
+        1
+      ],
+      "chemistry": {
+        "species": [
+          {
+            "id": "CH4"
+          },
+          {
+            "id": "O2"
+          },
+          {
+            "id": "CO2"
+          },
+          {
+            "id": "H2O"
+          },
+          {
+            "id": "N2"
+          },
+          {
+            "id": "synthetic_C2H4_solid"
+          },
+          {
+            "id": "carbon_residue"
+          }
+        ]
+      },
+      "volume_m3": 0.005,
+      "initial_temperature_k": 650.0,
+      "initial_mol": [
+        0.002,
+        0.0,
+        0.0,
+        0.0,
+        0.18
+      ],
+      "rate_m3_mol_s": 0.2,
+      "dt_s": 0.01,
+      "solid": {
+        "feed_mol": 0.01,
+        "release_rate_s": 1.5,
+        "release_energy_j_mol": 30000.0
+      }
+    },
+    {
+      "schema": "rc8-combustion/v1",
+      "n": [
+        1,
+        1,
+        1
+      ],
+      "chemistry": {
+        "species": [
+          {
+            "id": "CH4"
+          },
+          {
+            "id": "O2"
+          },
+          {
+            "id": "CO2"
+          },
+          {
+            "id": "H2O"
+          },
+          {
+            "id": "N2"
+          }
+        ]
+      },
+      "volume_m3": 0.005,
+      "initial_temperature_k": 650.0,
+      "initial_mol": [
+        0.0,
+        0.03,
+        0.0,
+        0.0,
+        0.18
+      ],
+      "rate_m3_mol_s": 0.2,
+      "dt_s": 0.01,
+      "solid": null
+    }
+  ]
+}

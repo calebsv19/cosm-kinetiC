@@ -451,6 +451,13 @@ void menu_pointer_up(void *user, const InputPointerState *state) {
         return;
     }
 
+    if (menu_point_in_rect(x, y, &ctx->chemistry_button.rect)) {
+        ctx->selection->chemistry_requested = true;
+        *ctx->start_requested = true;
+        *ctx->running = false;
+        return;
+    }
+
     if (menu_point_in_rect(x, y, &ctx->quit_button.rect)) {
         *ctx->running = false;
         return;
