@@ -559,6 +559,7 @@ RUNTIME_SCENE_BRIDGE_TEST_SRCS := \
 	$(SRC_DIR)/app/wind_tunnel_3d.c \
 	$(SRC_DIR)/app/scene_objects.c \
 	$(SRC_DIR)/app/editor/scene_editor_session.c \
+	$(SRC_DIR)/app/editor/scene_editor_wind_setup.c \
 	$(SRC_DIR)/app/editor/scene_editor_session_overlay_edit.c \
 	$(SRC_DIR)/app/editor/scene_editor_session_labels.c \
 	$(SRC_DIR)/app/atmospheric/atmospheric_field.c \
@@ -696,6 +697,7 @@ SCENE_RUNTIME_LAUNCH_PROJECTION_TEST_SRCS := \
 	$(SRC_DIR)/app/sim_runtime_3d_space.c \
 	$(SRC_DIR)/app/scene_objects.c \
 	$(SRC_DIR)/app/editor/scene_editor_session.c \
+	$(SRC_DIR)/app/editor/scene_editor_wind_setup.c \
 	$(SRC_DIR)/app/editor/scene_editor_session_labels.c \
 	$(SRC_DIR)/physics/objects/object_manager.c \
 	$(SRC_DIR)/physics/rigid/rigid2d.c \

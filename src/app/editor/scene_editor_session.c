@@ -1,5 +1,5 @@
 #include "app/editor/scene_editor_session.h"
-#include "app/editor/scene_editor_wind_setup.h"
+#include "scene_editor_wind_json.h"
 
 #include <json-c/json.h>
 #include <math.h>
@@ -76,103 +76,6 @@ static bool session_text_is_role(const char *text, const char *a, const char *b)
     if (a && strcmp(text, a) == 0) return true;
     if (b && strcmp(text, b) == 0) return true;
     return false;
-}
-
-static const char *session_wind_outlet_policy_label(WindTunnel3DOutletPolicy policy) {
-    switch (policy) {
-        case WIND_TUNNEL_3D_OUTLET_CLEAR: return "clear";
-        case WIND_TUNNEL_3D_OUTLET_RECEIVE:
-        default: return "receive";
-    }
-}
-
-static const char *session_wind_wall_policy_label(WindTunnel3DWallPolicy policy) {
-    switch (policy) {
-        case WIND_TUNNEL_3D_WALL_OPEN: return "open";
-        case WIND_TUNNEL_3D_WALL_SLIP: return "slip";
-        case WIND_TUNNEL_3D_WALL_NO_SLIP:
-        default: return "no_slip";
-    }
-}
-
-static bool session_json_number_field(json_object *obj, const char *key, double *out_value) {
-    json_object *node = NULL;
-    if (!obj || !key || !out_value) return false;
-    if (!json_object_object_get_ex(obj, key, &node) ||
-        (!json_object_is_type(node, json_type_double) &&
-         !json_object_is_type(node, json_type_int))) {
-        return false;
-    }
-    *out_value = json_object_get_double(node);
-    return true;
-}
-
-static bool session_add_wind_tunnel_json(json_object *physics_ext,
-                                         const WindTunnel3DConfig *config) {
-    json_object *wind = NULL;
-    if (!physics_ext || !config || !wind_tunnel_3d_config_validate(config)) return true;
-    wind = json_object_new_object();
-    if (!wind) return false;
-    json_object_object_add(wind, "active", json_object_new_boolean(config->active ? 1 : 0));
-    json_object_object_add(wind, "inlet_face", json_object_new_string(wind_tunnel_3d_face_label(config->inlet_face)));
-    json_object_object_add(wind, "outlet_face", json_object_new_string(wind_tunnel_3d_face_label(config->outlet_face)));
-    json_object_object_add(wind, "inflow_speed", json_object_new_double(config->inflow_speed));
-    json_object_object_add(wind, "inflow_density", json_object_new_double(config->inflow_density));
-    json_object_object_add(wind, "inlet_slab_cells", json_object_new_int(config->inlet_slab_cells));
-    json_object_object_add(wind, "outlet_policy", json_object_new_string(session_wind_outlet_policy_label(config->outlet_policy)));
-    json_object_object_add(wind, "wall_policy", json_object_new_string(session_wind_wall_policy_label(config->wall_policy)));
-    json_object_object_add(physics_ext, "wind_tunnel", wind);
-    return true;
-}
-
-static bool session_hydrate_wind_tunnel_from_physics_ext(PhysicsSimEditorSession *session,
-                                                         json_object *physics_ext) {
-    json_object *wind = NULL;
-    json_object *node = NULL;
-    WindTunnel3DConfig config;
-    double number = 0.0;
-    if (!session || !physics_ext) return false;
-    if (!json_object_object_get_ex(physics_ext, "wind_tunnel", &wind) ||
-        !json_object_is_type(wind, json_type_object)) {
-        return false;
-    }
-
-    config = session->has_wind_tunnel_config
-                 ? session->wind_tunnel
-                 : wind_tunnel_3d_config_default(NULL);
-    if (json_object_object_get_ex(wind, "active", &node)) {
-        config.active = json_object_get_boolean(node) ? true : false;
-    }
-    if (json_object_object_get_ex(wind, "inlet_face", &node) &&
-        json_object_is_type(node, json_type_string)) {
-        (void)wind_tunnel_3d_face_from_label(json_object_get_string(node), &config.inlet_face);
-    }
-    if (json_object_object_get_ex(wind, "outlet_face", &node) &&
-        json_object_is_type(node, json_type_string)) {
-        (void)wind_tunnel_3d_face_from_label(json_object_get_string(node), &config.outlet_face);
-    }
-    if (session_json_number_field(wind, "inflow_speed", &number)) {
-        config.inflow_speed = (float)number;
-    }
-    if (session_json_number_field(wind, "inflow_density", &number)) {
-        config.inflow_density = (float)number;
-    }
-    if (session_json_number_field(wind, "inlet_slab_cells", &number)) {
-        config.inlet_slab_cells = (int)number;
-    }
-    if (json_object_object_get_ex(wind, "outlet_policy", &node) &&
-        json_object_is_type(node, json_type_string)) {
-        (void)wind_tunnel_3d_outlet_policy_from_label(json_object_get_string(node), &config.outlet_policy);
-    }
-    if (json_object_object_get_ex(wind, "wall_policy", &node) &&
-        json_object_is_type(node, json_type_string)) {
-        (void)wind_tunnel_3d_wall_policy_from_label(json_object_get_string(node), &config.wall_policy);
-    }
-    if (!wind_tunnel_3d_config_validate(&config)) return false;
-    session->wind_tunnel = config;
-    session->has_wind_tunnel_config = true;
-    session->wind_tunnel_authored = true;
-    return true;
 }
 
 static PhysicsSimRuntimeMeshEditorRole session_mesh_role_from_overlay_text(const char *text) {
@@ -854,7 +757,7 @@ bool physics_sim_editor_session_build_overlay_json(const PhysicsSimEditorSession
     json_object_object_add(physics_ext, "scene_domain", scene_domain);
 
     if (session->has_wind_tunnel_config &&
-        !session_add_wind_tunnel_json(physics_ext, &session->wind_tunnel)) {
+        !scene_editor_wind_json_write(physics_ext, &session->wind_tunnel)) {
         session_diag(out_diagnostics, out_diagnostics_size, "failed to serialize wind tunnel setup");
         json_object_put(root);
         return false;
@@ -1100,7 +1003,11 @@ bool physics_sim_editor_session_hydrate_overlay_from_runtime_scene_json(PhysicsS
         session->physics_overlay.derived_defaults = json_object_get_boolean(derived_defaults) ? true : false;
         has_derived_defaults = true;
     }
-    if (session_hydrate_wind_tunnel_from_physics_ext(session, physics_ext)) {
+    if (scene_editor_wind_json_read(physics_ext,
+                                   session->has_wind_tunnel_config ? &session->wind_tunnel : NULL,
+                                   &session->wind_tunnel)) {
+        session->has_wind_tunnel_config = true;
+        session->wind_tunnel_authored = true;
         found_any = true;
     }
 
