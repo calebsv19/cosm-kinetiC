@@ -30,3 +30,45 @@ void chemistry_inspect_capture(SessionText *font, SDL_Renderer *renderer,
         json_object_object_get(event, "energy_residual_j")));
     session_text_draw(font, renderer, 2, 780, 456, color, line);
 }
+
+void chemistry_inspect_calcite(SessionText *font, SDL_Renderer *renderer,
+                               struct json_object *report)
+{
+    struct json_object *chamber = json_object_object_get(report, "calcite_chamber");
+    const SDL_Color color = {220, 230, 240, 255};
+    char title[96];
+    snprintf(title, sizeof title, "Calcite chamber | %s | t = %.6g s",
+             json_object_get_string(json_object_object_get(chamber, "mode")),
+             json_object_get_double(json_object_object_get(report, "time_s")));
+    session_text_draw(font, renderer, 2, 24, 203, color, title);
+
+    const struct {
+        const char *name;
+        const char *key;
+        const char *unit;
+        double scale;
+    } fields[] = {
+        {"Source calcite remaining", "source_calcite_mol", "µmol", 1e6},
+        {"Source CaO formed", "source_lime_mol", "µmol", 1e6},
+        {"Source solid mass", "source_solid_kg", "mg", 1e6},
+        {"CO2 created", "co2_created_mol", "µmol", 1e6},
+        {"CO2 consumed by reaction", "co2_consumed_mol", "µmol", 1e6},
+        {"CO2 retained in chamber", "co2_retained_mol", "µmol", 1e6},
+        {"CO2 vented", "co2_vented_mol", "µmol", 1e6},
+        {"Receiver CaO remaining", "receiver_lime_mol", "µmol", 1e6},
+        {"Receiver calcite formed", "receiver_calcite_mol", "µmol", 1e6},
+        {"Source temperature", "source_temperature_k", "K", 1},
+        {"Heat returned to source", "returned_heat_j", "J", 1},
+        {"Heat pending exchange", "pending_heat_j", "J", 1},
+        {"Mass residual", "mass_residual_kg", "kg", 1},
+        {"Energy residual", "energy_residual_j", "J", 1},
+    };
+    char rows[sizeof fields / sizeof fields[0]][96];
+    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; ++i) {
+        double value = json_object_get_double(json_object_object_get(chamber, fields[i].key));
+        snprintf(rows[i], sizeof rows[i], "%s  %.6g %s",
+                 fields[i].name, value * fields[i].scale, fields[i].unit);
+        session_text_draw(font, renderer, 2, 24 + 570 * (int)(i / 7),
+                          250 + 45 * (int)(i % 7), color, rows[i]);
+    }
+}

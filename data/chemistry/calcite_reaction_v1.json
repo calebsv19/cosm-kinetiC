@@ -1,0 +1,6 @@
+{
+  "schema": "calcite-chamber/v1",
+  "mode": "reaction",
+  "dt_s": 1.0,
+  "measurement_sha256": "991933bd0d61f0ef51f8a146d84cffd6960f54a4ecb0f876933b46acc7158141"
+}

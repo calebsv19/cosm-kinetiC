@@ -31,13 +31,14 @@ it. The worker verifies the original checkpoint identity and report.
 ## Run history and comparison
 
 **Save** in the menu workflow writes a `chemistry-run/v1` record for
-species transport and resolved wet-film capture. It contains the full
+species transport, resolved wet-film capture, and the calcite chamber. It contains the full
 accepted session and exact checkpoint, the model and engine identity,
 adapter and configuration hashes, property sources, and boundary policy.
 The sampler records time in seconds, a point every 100 ticks, and the saved
 endpoint. It retains up to 512 scheduled points. Species transport records
 each species inventory in moles. Wet-film capture records film water,
-airborne water, and water and energy residuals.
+airborne water, and water and energy residuals. Calcite records every 10
+ticks and tracks material inventories, temperature, and exchanged heat.
 
 Choose **Compare saved runs**, then **Browse A** and **Browse B** to select
 two records. **Next observation** cycles through shared measurements for
@@ -46,10 +47,10 @@ view shows each record's provenance and final value. Comparing a record
 does not load it into the active experiment or require its engine.
 
 To continue from a saved record, use **Open path** or **Browse saves**
-with the compatible engine, then **Run** or **Step**. Historical
-`rc3-session/v1` saves still reopen. For either tracked model, saving
-again from the menu begins the observation history at the reopened tick.
-Other model saves continue to use their existing session format.
+with a compatible engine when required, then **Run** or **Step**. A run
+record continues its existing observation history. Historical
+`rc3-session/v1` saves still reopen and start history at the reopened tick
+for a tracked model. Other model saves keep their existing session format.
 
 Headless can produce the same record from the same input configuration,
 engine and accepted endpoint:
@@ -62,6 +63,50 @@ python3 -B scripts/chemistry_run.py --library /path/to/compatible.dylib \
 Use `--resume` in place of `--config` to continue from a record or
 compatible historical session. The output must be a new path. Fixed
 sampling ticks keep the record independent of desktop batch boundaries.
+
+## Measured calcite release and chamber feedback
+
+Open `data/chemistry/calcite_release_v1.json` in the **Open path** field for the
+measured release baseline. Open `calcite_reaction_v1.json` for capture by a finite
+CaO bed, or `calcite_feedback_v1.json` for the same reaction with thermal feedback.
+These development-source presets run through the Chemistry worker without a
+native library. **Run**, **Step**, **Save**, and **Open path** use the normal
+workspace controls. The accepted view shows source and receiver solids, CO₂
+created, reacted, held and vented, and pending heat. Compare two saved runs and
+use **Next observation** to cycle the history.
+
+The input is a digitized TG trace for 3.429 mg of calcite on the published
+10 K/min nitrogen ramp. Carbonate loss and residue follow that trace. The
+pulse-calibrated FTIR channel provides a separate CO₂ yield and peak check.
+Calcination heat uses solution calorimetry at its 298.15 K reference.
+[Measurement and pulse calibration](https://doi.org/10.1007/s10973-013-3072-9)
+· [Calorimetry](https://stacks.cdc.gov/view/cdc/201784).
+
+The contained case uses a well-mixed CO₂ inventory and a finite recarbonation
+bed with prescribed effective capture, vent, and excess-heat exchange
+coefficients. Its feedback applies a source temperature increment to the
+measured release envelope. The heater supplies baseline sensible heat and the
+reported calcination duty. Thermal exchange is the increment relative to
+the prescribed operating temperatures. Limits include the measured ramp,
+a fixed reference reaction enthalpy, lumped thermal capacities, and an
+unvalidated chamber response. There is no resolved reaction or flow field
+in this case.
+
+```sh
+python3 -B scripts/chemistry_run.py \
+  --config data/chemistry/calcite_feedback_v1.json --steps 901 --output /tmp/calcite-901.json
+python3 -B scripts/chemistry_run.py \
+  --resume /tmp/calcite-901.json --steps 299 --output /tmp/calcite-1200.json
+python3 -B scripts/scene_runtime/run.py \
+  --chemistry-record /tmp/calcite-901.json --operation render --output /tmp/calcite-observation
+```
+
+The Scene Runtime observer reads the accepted endpoint and produces
+`observation.json` and `inventory.svg` in a fresh directory. The snapshot
+includes tick, time, record and checkpoint identities, the ledger in SI units,
+and a schematic geometry for the three compartments. Use `--operation inspect`
+without an output directory for JSON readback. Earlier history points are
+observations. Save at a selected tick to retain its exact restorable state.
 
 ## Measured PMMA comparison
 

@@ -1,0 +1,91 @@
+{
+  "schema": "calcite-tg-ftir/v1",
+  "source": "https://doi.org/10.1007/s10973-013-3072-9",
+  "figure": 17,
+  "figure_sha256": "c71fe324b42457ff3e6f7e667010f410beb2e095c6806b0902f559a26f865072",
+  "initial_mass_mg": 3.429,
+  "ramp_k_per_min": 10,
+  "nitrogen_flow_ml_per_min": 70,
+  "mass_percent_by_celsius": [
+    [
+      600,
+      100
+    ],
+    [
+      620,
+      99.45
+    ],
+    [
+      640,
+      99.08
+    ],
+    [
+      650,
+      98.71
+    ],
+    [
+      660,
+      97.97
+    ],
+    [
+      670,
+      97.23
+    ],
+    [
+      680,
+      96.12
+    ],
+    [
+      690,
+      94.65
+    ],
+    [
+      700,
+      92.43
+    ],
+    [
+      710,
+      89.85
+    ],
+    [
+      720,
+      86.52
+    ],
+    [
+      730,
+      83.2
+    ],
+    [
+      740,
+      78.4
+    ],
+    [
+      750,
+      71.75
+    ],
+    [
+      760,
+      64
+    ],
+    [
+      770,
+      57.72
+    ],
+    [
+      780,
+      56.06
+    ],
+    [
+      800,
+      56.06
+    ]
+  ],
+  "tg_endpoint_loss_percent": 43.94,
+  "co2_ftir_peak_celsius": 763,
+  "co2_ftir_peak_area_s": 1298.6,
+  "co2_pulse_sensitivity_s_per_mg": 827,
+  "enthalpy_source": "https://stacks.cdc.gov/view/cdc/201784",
+  "enthalpy_reference_k": 298.15,
+  "enthalpy_kcal_per_mol": 42.643,
+  "enthalpy_uncertainty_kcal_per_mol": 0.024
+}

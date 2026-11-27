@@ -4,9 +4,11 @@ import math
 from pathlib import Path
 
 from chemistry_reactor import digest
+from chemistry_calcite import SCHEMA as CALCITE
 
 SCHEMA = "chemistry-run/v1"
 CADENCE = 100
+CALCITE_CADENCE = 10
 MAX_SCHEDULED = 512
 TRANSPORT = "rc2/v1"
 FILM = "rc7-resolved-film-capture/v1"
@@ -19,18 +21,38 @@ FILM_SERIES = [
 ]
 
 
+CALCITE_SERIES = [
+    ("co2_created_mol", "CO2 created", "mol"),
+    ("co2_consumed_mol", "CO2 captured by reaction", "mol"),
+    ("co2_retained_mol", "CO2 in chamber", "mol"),
+    ("co2_vented_mol", "CO2 vented", "mol"),
+    ("source_calcite_mol", "Source calcite remaining", "mol"),
+    ("source_calcite_consumed_mol", "Source calcite consumed", "mol"),
+    ("source_lime_mol", "Source CaO created", "mol"),
+    ("receiver_lime_mol", "Receiver CaO remaining", "mol"),
+    ("receiver_calcite_mol", "Receiver calcite created", "mol"),
+    ("source_solid_kg", "Source solid mass", "kg"),
+    ("source_temperature_k", "Source temperature", "K"),
+    ("returned_heat_j", "Heat returned to source", "J"),
+    ("pending_heat_j", "Heat pending exchange", "J"),
+]
+
+
 def supported(config):
-    return config["schema"] in (TRANSPORT, FILM)
+    return config["schema"] in (TRANSPORT, FILM, CALCITE)
 
 
 def series(config):
+    if config["schema"] == CALCITE:
+        return [{"id": key, "label": label, "unit": unit}
+                for key, label, unit in CALCITE_SERIES]
     if config["schema"] == FILM:
         return [{"id": key, "label": label, "unit": unit}
                 for key, label, unit, _, _ in FILM_SERIES]
     if config["schema"] == TRANSPORT:
         return [{"id": f"total:{item['id']}", "label": f"{item['id']} inventory", "unit": "mol"}
                 for item in config["chemistry"]["species"]]
-    raise ValueError("run history is available for species transport and resolved wet-film capture")
+    raise ValueError("run history is unavailable for this model")
 
 
 def sample(config, report):
@@ -40,11 +62,17 @@ def sample(config, report):
         if len(species) != len(totals):
             raise ValueError("species observation count")
         values = {"total:" + item["id"]: value for item, value in zip(species, totals)}
+    elif config["schema"] == CALCITE:
+        values = {key: report["calcite_chamber"][key] for key, _, _ in CALCITE_SERIES}
     elif config["schema"] == FILM:
         values = {key: report[section][field] for key, _, _, section, field in FILM_SERIES}
     else:
-        raise ValueError("run history is available for species transport and resolved wet-film capture")
+        raise ValueError("run history is unavailable for this model")
     return {"tick": report["tick"], "time_s": report["time_s"], "values": values}
+
+
+def cadence(config):
+    return CALCITE_CADENCE if config["schema"] == CALCITE else CADENCE
 
 
 def start_history(config, report):
@@ -59,8 +87,9 @@ def advance(model, steps, history):
         return
     points = history["samples"]
     target = model.tick + steps
+    interval = cadence(model.config)
     while model.tick < target:
-        next_sample = (model.tick // CADENCE + 1) * CADENCE
+        next_sample = (model.tick // interval + 1) * interval
         stop = min(target, next_sample)
         model.advance(stop - model.tick)
         if stop == next_sample:
@@ -81,6 +110,13 @@ def provenance(session, adapter_sha256=None):
         properties = ["Synthetic mechanism and transport inputs from configuration"]
         boundaries = {"axes_xyz": config["boundary"], "codes": {"0": "periodic", "1": "sealed"},
                       "external_exchange": False}
+    elif config["schema"] == CALCITE:
+        adapter_sha256 = identity["adapter"]
+        properties = ["Calcite TG and calibrated CO2 FTIR: https://doi.org/10.1007/s10973-013-3072-9 Figure 17",
+                      "Calcination reference enthalpy: https://stacks.cdc.gov/view/cdc/201784",
+                      "Measured source SHA-256: " + config["measurement_sha256"]]
+        boundaries = {"chamber": "Well-mixed CO2, finite receiver bed, first-order vent",
+                      "controls": config["mode"], "spatial_flow_solved": False}
     else:
         adapter_sha256 = identity["adapter"]
         properties = ["Water saturation: IAPWS SR1-86(1992), native water properties",
@@ -103,7 +139,7 @@ def record(session, history):
         points.append(endpoint)
     payload = {
         "schema": SCHEMA, "session": session, "provenance": provenance(session),
-        "observations": {"cadence_ticks": CADENCE, "from_tick": history["from_tick"],
+        "observations": {"cadence_ticks": cadence(config), "from_tick": history["from_tick"],
                          "series": series(config), "samples": points},
     }
     return dict(payload, sha256=digest(payload))
@@ -118,15 +154,16 @@ def validate_history(history, config, report):
     last = report["tick"]
     if type(start) is not int or not 0 <= start <= last or not isinstance(points, list):
         raise ValueError("run history shape")
-    scheduled = (last // CADENCE - start // CADENCE)
+    interval = cadence(config)
+    scheduled = last // interval - start // interval
     retained = min(scheduled, MAX_SCHEDULED)
     expected_ticks = ([start] if retained < MAX_SCHEDULED else []) + [
-        tick * CADENCE for tick in range(last // CADENCE - retained + 1, last // CADENCE + 1)
+        tick * interval for tick in range(last // interval - retained + 1, last // interval + 1)
     ]
     if len(points) != len(expected_ticks):
         raise ValueError("run history sample count")
     names = {item["id"] for item in series(config)}
-    dt = config["dt_s"] if config["schema"] == TRANSPORT else config["film"]["carrier"]["dt_s"]
+    dt = config["dt_s"] if config["schema"] != FILM else config["film"]["carrier"]["dt_s"]
     for point, tick in zip(points, expected_ticks):
         if (type(point["tick"]) is not int or point["tick"] != tick or
                 not number(point["time_s"]) or point["time_s"] != tick * dt or
@@ -161,12 +198,12 @@ def unpack(saved):
             metadata != provenance(session, adapter)):
         raise ValueError("run record provenance mismatch")
     observations = saved["observations"]
-    if observations["cadence_ticks"] != CADENCE or observations["series"] != series(config):
+    if observations["cadence_ticks"] != cadence(config) or observations["series"] != series(config):
         raise ValueError("run record observation axes")
     points = observations["samples"].copy()
     if not points or points[-1] != sample(config, report):
         raise ValueError("run record endpoint mismatch")
-    if report["tick"] % CADENCE and report["tick"] != observations["from_tick"]:
+    if report["tick"] % cadence(config) and report["tick"] != observations["from_tick"]:
         points.pop()
     history = {"from_tick": observations["from_tick"], "samples": points}
     validate_history(history, config, report)

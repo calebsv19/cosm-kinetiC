@@ -9,7 +9,7 @@ from chemistry_workspace import make_model, packet, publish_new, restore, restor
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--library", required=True)
+    parser.add_argument("--library", default="", help="native library for models that require one")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--config", type=Path)
     source.add_argument("--resume", type=Path)

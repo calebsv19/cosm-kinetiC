@@ -47,7 +47,11 @@ static bool launch(ChemistryWorkspace *w,const char *action,struct json_object *
                    const char *engine) {
  if(w->child) {json_object_put(args);return false;}
  bool inspect=strcmp(action,"inspect-record")==0 || strcmp(action,"inspect-pmma")==0;
- if(!inspect && (!engine || !engine[0] || access(engine,R_OK)!=0)) {
+ const char *schema=json_object_get_string(get(get(w->session,"config"),"schema"));
+ bool local_model=schema && strcmp(schema,"calcite-chamber/v1")==0 &&
+                  get(args,"session") != NULL;
+ /* Open dispatches the schema in the worker. The calcite adapter needs no dylib. */
+ if(!inspect && !local_model && strcmp(action,"open")!=0 && (!engine || !engine[0] || access(engine,R_OK)!=0)) {
   json_object_put(args);
   snprintf(w->message,sizeof w->message,"Engine missing: %.160s. Choose a compatible engine.",
            engine && engine[0] ? engine : "no library selected");
@@ -62,6 +66,7 @@ static bool launch(ChemistryWorkspace *w,const char *action,struct json_object *
  json_object_put(req);
  if(!ok) {snprintf(w->message,sizeof w->message,"Could not create request");return false;}
  char script[1200];snprintf(script,sizeof script,"%s/scripts/chemistry_workspace.py",PHYSICS_SIM_REPO_ROOT);
+ if(!engine) engine="";
  char *argv[]={"python3","-B",script,"--library",(char *)engine,"--input",w->input,"--output",w->output,NULL};
  int code=posix_spawnp(&w->child,"python3",NULL,NULL,argv,environ);w->submitted=w->token;
  snprintf(w->submitted_engine,sizeof w->submitted_engine,"%s",engine);
@@ -391,12 +396,23 @@ enum HistorySmokeStage {
  HISTORY_COMPARE, HISTORY_LOAD_A, HISTORY_LOAD_B, HISTORY_SELECT_AXIS, HISTORY_PROOF
 };
 
-static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage)
+static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage, bool calcite)
 {
+ const long final_tick=calcite ? 901 : 301;
+ const char *first_axis=calcite ? "co2_created_mol" : "total:A";
+ const char *second_axis=calcite ? "co2_consumed_mol" : "total:B";
  switch(*stage) {
  case HISTORY_CREATE:
   if(!w->ui.host.observed.presentable) return false;
-  click(70,65);break;
+  if(calcite) {
+   const char *config=getenv("PHYSICS_SIM_CHEMISTRY_INITIAL");
+   if(!config || strlen(config)>=sizeof w->path) return false;
+   snprintf(w->path,sizeof w->path,"%s",config);
+   click(720,65);
+  } else {
+   click(70,65);
+  }
+  break;
  case HISTORY_STEP:
   if(w->child || !w->history || tick(w)!=0) return false;
   click(400,65);break;
@@ -404,17 +420,17 @@ static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage)
   if(w->child || tick(w)!=1) return false;
   click(200,65);break;
  case HISTORY_PAUSE:
-  if(tick(w)!=301) return false;
+  if(tick(w)!=final_tick) return false;
   click(300,65);break;
  case HISTORY_SAVE:
-  if(w->child || tick(w)!=301) return false;
+  if(w->child || tick(w)!=final_tick) return false;
   click(600,65);break;
  case HISTORY_REOPEN:
   if(w->child || !w->saved[0] || strncmp(w->message,"Accepted",8)!=0) return false;
   snprintf(w->path,sizeof w->path,"%s",w->saved);
   click(720,65);break;
  case HISTORY_COMPARE:
-  if(w->child || !w->history || tick(w)!=301 || strncmp(w->message,"Accepted",8)!=0)
+  if(w->child || !w->history || tick(w)!=final_tick || strncmp(w->message,"Accepted",8)!=0)
    return false;
   click(1050,26);break;
  case HISTORY_LOAD_A:
@@ -429,11 +445,11 @@ static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage)
  }
  case HISTORY_SELECT_AXIS:
   if(w->child || !w->comparison.run[1] ||
-     strcmp(chemistry_comparison_metric(&w->comparison),"total:A")!=0) return false;
+     strcmp(chemistry_comparison_metric(&w->comparison),first_axis)!=0) return false;
   click(1050,83);break;
  case HISTORY_PROOF: {
   const char *metric=chemistry_comparison_metric(&w->comparison);
-  if(strcmp(metric,"total:B")!=0 || tick(w)!=301 || !w->history) return false;
+  if(strcmp(metric,second_axis)!=0 || tick(w)!=final_tick || !w->history) return false;
   char path[1200];
   snprintf(path,sizeof path,"%s/comparison-proof.json",w->root);
   struct json_object *proof=json_object_new_object();
@@ -500,7 +516,8 @@ static bool pmma_smoke(ChemistryWorkspace *w,int *stage,struct json_object *proo
 
 static int run_workspace(const char *root,bool show_presets) {
  const char *smoke=getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST");
- bool history_test=show_presets && smoke && strcmp(smoke,"history")==0;
+ bool calcite_test=show_presets && smoke && strcmp(smoke,"calcite")==0;
+ bool history_test=calcite_test || (show_presets && smoke && strcmp(smoke,"history")==0);
  bool pmma_test=show_presets && smoke && strcmp(smoke,"pmma")==0;
  bool preset_test=show_presets && smoke && !history_test && !pmma_test;
  PresetSmokeStage preset_stage=SMOKE_SELECT_TRANSPORT;
@@ -589,9 +606,16 @@ static int run_workspace(const char *root,bool show_presets) {
   char line[512];snprintf(line,sizeof line,"Draft: Species transport | %dD | D %.4g m2/s | u %.4g m/s | dt %.5g s | reaction multiplier %.2g",w.dimensions,w.diffusion,w.speed,w.dt,w.rate);label(&font,r,24,142,line);
   }
   if(show_presets) chemistry_presets_draw(&w.presets,&w.ui,&font,r);
-  button(&w,&font,20,24,200,150,"Next species",true);button(&w,&font,21,184,200,130,"Next Z slice",true);button(&w,&font,22,324,200,150,"Next reaction",true);
   struct json_object *report=get(w.session,"report"),*config=get(w.session,"config"),*n=get(config,"n");
-  button(&w,&font,23,484,200,190,w.temperature_view?"View species":"View temperature",thermal!=NULL);
+  struct json_object *calcite=get(report,"calcite_chamber");
+  if(calcite) {
+   chemistry_inspect_calcite(&font,r,report);
+  } else {
+   button(&w,&font,20,24,200,150,"Next species",true);
+   button(&w,&font,21,184,200,130,"Next Z slice",true);
+   button(&w,&font,22,324,200,150,"Next reaction",true);
+   button(&w,&font,23,484,200,190,w.temperature_view?"View species":"View temperature",thermal!=NULL);
+  }
   int nx=json_object_get_int(at(n,0)),ny=json_object_get_int(at(n,1)),nz=json_object_get_int(at(n,2));
   if(nx>0 && ny>0 && nz>0) {
    int ns=(int)json_object_array_length(get(get(config,"chemistry"),"species"));
@@ -775,7 +799,7 @@ static int run_workspace(const char *root,bool show_presets) {
    }
   }
   if(history_test) {
-   if(history_smoke(&w,&history_stage)) w.quit=true;
+   if(history_smoke(&w,&history_stage,calcite_test)) w.quit=true;
    if(now-begin>60000) {
     fprintf(stderr,"History smoke stage %d tick %ld: %s\n",history_stage,tick(&w),w.message);
     result=1;

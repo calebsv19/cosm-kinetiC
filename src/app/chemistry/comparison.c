@@ -98,6 +98,8 @@ static void draw_run(const ChemistryComparison *comparison, int slot, SessionTex
                  policy[json_object_get_boolean(json_object_array_get_idx(axes, 0))],
                  policy[json_object_get_boolean(json_object_array_get_idx(axes, 1))],
                  policy[json_object_get_boolean(json_object_array_get_idx(axes, 2))]);
+    } else if (field(bounds, "chamber")) {
+        snprintf(line, sizeof line, "Well-mixed chamber  |  %s", string(bounds, "controls"));
     } else {
         snprintf(line, sizeof line, "Periodic along wall  |  Reflecting floor and lid");
     }

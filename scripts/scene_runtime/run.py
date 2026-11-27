@@ -15,7 +15,9 @@ from scene_runtime.common import write, require
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--project', type=Path, required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument('--project', type=Path)
+    source.add_argument('--chemistry-record', type=Path, help='observe an accepted calcite chamber run')
     p.add_argument('--operation', choices=('create','inspect','resume','save','render'), required=True)
     p.add_argument('--preset',choices=('fire-fluid-heat',),help='initialize a new reference experiment at tick zero')
     p.add_argument('--descriptor',type=Path);p.add_argument('--store',type=Path);p.add_argument('--participants',type=Path)
@@ -29,7 +31,19 @@ def main():
     try:
         require(a.observer_growth_root is None or a.operation == 'render',
                 '--observer-growth-root applies only to saved-state rendering')
-        if a.preset is not None:
+        if a.chemistry_record is not None:
+            require(a.operation in ('inspect', 'render'), 'saved chemistry supports inspect and render')
+            require(not any((a.preset, a.descriptor, a.store, a.participants, a.renderer,
+                             a.expected_head is not None, a.request_id, a.revision is not None,
+                             a.time_ticks is not None, a.observer_growth_root)) and
+                    a.region == 'sr_block/x_minus', 'chemistry observation selects its saved endpoint')
+            require((a.output is not None) == (a.operation == 'render'),
+                    'chemistry render needs a fresh --output directory')
+            from scene_runtime import chemistry_observation
+            result['inspection'] = chemistry_observation.inspect(a.chemistry_record)
+            if a.operation == 'render':
+                result['render'] = chemistry_observation.render(a.chemistry_record, a.output, result['inspection'])
+        elif a.preset is not None:
             require(a.operation == 'create', '--preset requires --operation create')
             require(not any((a.descriptor, a.store, a.participants)),
                     'choose a preset or checkpoint-import inputs')
