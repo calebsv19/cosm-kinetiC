@@ -131,3 +131,41 @@ void chemistry_inspect_calcite_receiver(SessionText *font, SDL_Renderer *rendere
     }
     session_text_draw(font, renderer, 2, 24, 465, ink, "Live capture and heat return await matched chamber evidence.");
 }
+
+void chemistry_inspect_calcite_capture(SessionText *font, SDL_Renderer *renderer,
+                                       struct json_object *report)
+{
+    struct json_object *capture = json_object_object_get(report, "calcite_capture");
+    const SDL_Color ink = {220, 230, 240, 255};
+    char title[120];
+    snprintf(title, sizeof title, "Controlled CaO receiver | %s | t = %.2f s",
+             json_object_get_string(json_object_object_get(capture, "mode")),
+             json_object_get_double(json_object_object_get(report, "time_s")));
+    session_text_draw(font, renderer, 2, 24, 203, ink, title);
+    static const struct {
+        const char *label;
+        const char *key;
+        const char *unit;
+        double scale;
+    } fields[] = {
+        {"CO2 supplied", "inlet_co2_mol", "µmol", 1e6},
+        {"CO2 in duct", "duct_co2_mol", "µmol", 1e6},
+        {"CO2 pending exchange", "pending_co2_mol", "µmol", 1e6},
+        {"CO2 captured", "captured_co2_mol", "µmol", 1e6},
+        {"CO2 vented", "vented_co2_mol", "µmol", 1e6},
+        {"CO2 at downstream outlet", "downstream_outlet_co2_ppm", "ppm", 1},
+        {"CaO remaining", "cao_remaining_mol", "µmol", 1e6},
+        {"Calcite formed", "calcite_formed_mol", "µmol", 1e6},
+        {"Carbon residual", "carbon_residual_mol", "mol", 1},
+        {"Receiver temperature", "receiver_temperature_k", "K", 1},
+    };
+    char rows[sizeof fields / sizeof fields[0]][96];
+    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; ++i) {
+        double value = json_object_get_double(json_object_object_get(capture, fields[i].key));
+        snprintf(rows[i], sizeof rows[i], "%s  %.6g %s", fields[i].label,
+                 value * fields[i].scale, fields[i].unit);
+        session_text_draw(font, renderer, 2, 24 + 570 * (int)(i / 5),
+                          250 + 45 * (int)(i % 5), ink, rows[i]);
+    }
+    session_text_draw(font, renderer, 2, 24, 488, ink, "Heat recovery awaits matched transfer measurements.");
+}

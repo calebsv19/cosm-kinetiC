@@ -18,6 +18,9 @@ def preset(draft):
   x=i%n[0];rows.append([v*(1.5 if x<8 else .2),v*.2,v*(.2 if x<8 else 1.2),v*.1,v*.05,0,0])
  return dict(schema='rc2/v1',chemistry=chem,n=n,boundary=[0]*3,spacing_m=h,velocity_m_s=[draft['speed'],0,0],diffusion_m2_s=draft['diffusion'],dt_s=draft['dt'],reacting=True,initial_mol=rows)
 def make_model(library,config):
+ if config.get("schema")=="calcite-live-capture/v1":
+  from chemistry_calcite_capture import LiveCapture
+  return LiveCapture(library, config)
  if config.get("schema")=="calcite-receiver-reference/v1":
   from chemistry_calcite_receiver import ReceiverReference
   return ReceiverReference(config)

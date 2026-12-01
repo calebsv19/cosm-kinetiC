@@ -177,6 +177,35 @@ writes its evidence and exits with status 2. Live capture and heat return
 require a characterized receiver at compatible gas conditions and a
 measured thermal path into the source or preheat leg.
 
+## Controlled live CaO capture
+
+Open `data/chemistry/calcite_controlled_capture_v1.json` with the maintained
+open-atmosphere worker selected. The accompanying
+`calcite_controlled_passive_v1.json` supplies the same flow with capture off.
+Both start at the 723.15 K, 500 ppm operating point of the dry 40 mg CaO
+reference. Molar feed is inferred from the prior 21-minute GC scale. A
+numerical upstream duct supplies the measured-case flow to a reduced
+receiver at its outlet. The bed interior is represented by a fitted uptake
+law. The prior calcite release column is a separate preset.
+
+The receiver accepts native CO₂ flux in 20 s windows. A checkpoint can
+contain CO₂ already delivered by the duct and awaiting receiver exchange.
+The recorded amounts include inlet, duct inventory, pending exchange,
+capture, and downstream vent loss. Solid CaO and formed calcite appear
+in the active view. Saved run comparison includes the latest window's
+downstream CO₂ and the measured outlet reference. Runs stop at 720 s.
+
+```sh
+make BUILD_DIR=build/calcite-capture open-atmosphere-worker
+worker="$PWD/build/calcite-capture/open-atmosphere/physics_sim_open_atmosphere_worker"
+python3 -B scripts/chemistry_run.py --library "$worker" \
+  --config data/chemistry/calcite_controlled_capture_v1.json --steps 7200 --output /tmp/capture.json
+```
+
+This case qualifies the controlled capture reconstruction. Heat recovery
+remains unavailable until a measured transfer path matches the selected
+receiver and its intended sink.
+
 ## Measured PMMA comparison
 
 From **Chemistry Experiments**, choose **Compare saved runs**, then

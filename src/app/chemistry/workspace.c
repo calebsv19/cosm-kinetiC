@@ -47,6 +47,7 @@ static int run_batch(ChemistryWorkspace *w) {
  struct json_object *report=get(w->session,"report");
  struct json_object *bounded=get(report,"calcite_live");
  if(!bounded) bounded=get(report,"calcite_receiver");
+ if(!bounded) bounded=get(report,"calcite_capture");
  int remaining=json_object_get_int(get(bounded,"remaining_ticks"));
  return bounded && remaining < 100 ? remaining : 100;
 }
@@ -405,11 +406,11 @@ enum HistorySmokeStage {
 };
 
 static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage,
-                          bool calcite, bool live, bool receiver)
+                          bool calcite, bool live, bool receiver, bool capture)
 {
- const long final_tick=live ? 1901 : calcite && !receiver ? 901 : 301;
- const char *first_axis=receiver ? "co2_captured_mol" : calcite ? "co2_created_mol" : "total:A";
- const char *second_axis=receiver ? "gc_inferred_captured_mol" : live ? "co2_vented_mol" :
+ const long final_tick=capture ? 601 : live ? 1901 : calcite && !receiver ? 901 : 301;
+ const char *first_axis=capture ? "captured_co2_mol" : receiver ? "co2_captured_mol" : calcite ? "co2_created_mol" : "total:A";
+ const char *second_axis=capture ? "downstream_outlet_co2_ppm" : receiver ? "gc_inferred_captured_mol" : live ? "co2_vented_mol" :
                          calcite ? "co2_consumed_mol" : "total:B";
  switch(*stage) {
  case HISTORY_CREATE:
@@ -528,7 +529,8 @@ static int run_workspace(const char *root,bool show_presets) {
  const char *smoke=getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST");
  bool live_calcite_test=show_presets && smoke && strcmp(smoke,"calcite-live")==0;
  bool receiver_test=show_presets && smoke && strcmp(smoke,"calcite-receiver")==0;
- bool calcite_test=receiver_test || live_calcite_test ||
+ bool capture_test=show_presets && smoke && strcmp(smoke,"calcite-capture")==0;
+ bool calcite_test=capture_test || receiver_test || live_calcite_test ||
                    (show_presets && smoke && strcmp(smoke,"calcite")==0);
  bool history_test=calcite_test || (show_presets && smoke && strcmp(smoke,"history")==0);
  bool pmma_test=show_presets && smoke && strcmp(smoke,"pmma")==0;
@@ -631,6 +633,8 @@ static int run_workspace(const char *root,bool show_presets) {
   struct json_object *calcite=get(report,"calcite_chamber");
   if(get(report,"calcite_live")) {
    chemistry_inspect_live_calcite(&font,r,report);
+  } else if(get(report,"calcite_capture")) {
+   chemistry_inspect_calcite_capture(&font,r,report);
   } else if(get(report,"calcite_receiver")) {
    chemistry_inspect_calcite_receiver(&font,r,report);
   } else if(calcite) {
@@ -824,7 +828,7 @@ static int run_workspace(const char *root,bool show_presets) {
    }
   }
   if(history_test) {
-   if(history_smoke(&w,&history_stage,calcite_test,live_calcite_test,receiver_test)) w.quit=true;
+   if(history_smoke(&w,&history_stage,calcite_test,live_calcite_test,receiver_test,capture_test)) w.quit=true;
    if(now-begin>(live_calcite_test ? 120000u : 60000u)) {
     fprintf(stderr,"History smoke stage %d tick %ld: %s\n",history_stage,tick(&w),w.message);
     result=1;

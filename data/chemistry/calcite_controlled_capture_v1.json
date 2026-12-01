@@ -1,0 +1,7 @@
+{
+  "schema": "calcite-live-capture/v1",
+  "mode": "capture",
+  "dt_s": 0.1,
+  "nz": 4,
+  "evidence_sha256": "84806951bc2745128967270805a50221735cd4b1d2521ba89107ace9d01952ae"
+}

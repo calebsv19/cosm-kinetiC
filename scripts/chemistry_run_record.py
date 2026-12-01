@@ -14,6 +14,7 @@ TRANSPORT = "rc2/v1"
 FILM = "rc7-resolved-film-capture/v1"
 LIVE_CALCITE = "calcite-live-transport/v1"
 CALCITE_RECEIVER = "calcite-receiver-reference/v1"
+LIVE_CAPTURE = "calcite-live-capture/v1"
 
 FILM_SERIES = [
     ("film_mass", "Film water", "kg", "wall_film", "liquid_kg"),
@@ -60,11 +61,30 @@ CALCITE_RECEIVER_SERIES = [
 ]
 
 
+LIVE_CAPTURE_SERIES = [
+    ("captured_co2_mol", "CO2 captured", "mol"),
+    ("downstream_outlet_co2_ppm", "Outlet CO2, latest 20 s", "ppm"),
+    ("inlet_co2_mol", "CO2 supplied", "mol"),
+    ("duct_co2_mol", "CO2 in duct", "mol"),
+    ("pending_co2_mol", "CO2 pending receiver exchange", "mol"),
+    ("vented_co2_mol", "CO2 vented after receiver", "mol"),
+    ("cao_remaining_mol", "CaO remaining", "mol"),
+    ("calcite_formed_mol", "Calcite formed", "mol"),
+    ("tg_uptake_mol", "Measured TG uptake", "mol"),
+    ("gc_uptake_mol", "Scaled measured outlet GC uptake", "mol"),
+    ("gc_outlet_co2_ppm", "Measured outlet GC, latest 20 s", "ppm"),
+    ("carbon_residual_mol", "Carbon residual", "mol"),
+]
+
+
 def supported(config):
-    return config["schema"] in (TRANSPORT, FILM, CALCITE, LIVE_CALCITE, CALCITE_RECEIVER)
+    return config["schema"] in (TRANSPORT, FILM, CALCITE, LIVE_CALCITE, CALCITE_RECEIVER, LIVE_CAPTURE)
 
 
 def series(config):
+    if config["schema"] == LIVE_CAPTURE:
+        return [{"id": key, "label": label, "unit": unit}
+                for key, label, unit in LIVE_CAPTURE_SERIES]
     if config["schema"] == CALCITE_RECEIVER:
         return [{"id": key, "label": label, "unit": unit}
                 for key, label, unit in CALCITE_RECEIVER_SERIES]
@@ -90,6 +110,8 @@ def sample(config, report):
         if len(species) != len(totals):
             raise ValueError("species observation count")
         values = {"total:" + item["id"]: value for item, value in zip(species, totals)}
+    elif config["schema"] == LIVE_CAPTURE:
+        values = {key: report["calcite_capture"][key] for key, _, _ in LIVE_CAPTURE_SERIES}
     elif config["schema"] == CALCITE_RECEIVER:
         values = {key: report["calcite_receiver"][key] for key, _, _ in CALCITE_RECEIVER_SERIES}
     elif config["schema"] == LIVE_CALCITE:
@@ -104,6 +126,8 @@ def sample(config, report):
 
 
 def cadence(config):
+    if config["schema"] == LIVE_CAPTURE:
+        return round(20 / config["dt_s"])
     if config["schema"] == CALCITE_RECEIVER:
         return 6
     if config["schema"] == LIVE_CALCITE:
@@ -146,6 +170,13 @@ def provenance(session, adapter_sha256=None):
         properties = ["Synthetic mechanism and transport inputs from configuration"]
         boundaries = {"axes_xyz": config["boundary"], "codes": {"0": "periodic", "1": "sealed"},
                       "external_exchange": False}
+    elif config["schema"] == LIVE_CAPTURE:
+        adapter_sha256 = identity["adapter"]
+        properties = ["Dry CaO TG and outlet GC: https://doi.org/10.1016/j.cej.2006.11.003 Figures 3 and 4",
+                      "Inlet molar flow inferred from the 21-minute GC scale",
+                      "Receiver evidence SHA-256: " + config["evidence_sha256"]]
+        boundaries = {"chamber": "723.15 K, 500 ppm inlet, outlet receiver",
+                      "controls": config["mode"], "spatial_flow_solved": True}
     elif config["schema"] == CALCITE_RECEIVER:
         adapter_sha256 = identity["adapter"]
         properties = ["Dry CaO TG and outlet GC: https://doi.org/10.1016/j.cej.2006.11.003 Figures 3 and 4",
