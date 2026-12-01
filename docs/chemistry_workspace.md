@@ -31,14 +31,14 @@ it. The worker verifies the original checkpoint identity and report.
 ## Run history and comparison
 
 **Save** in the menu workflow writes a `chemistry-run/v1` record for
-species transport, resolved wet-film capture, and the calcite chamber. It contains the full
+species transport, resolved wet-film capture, and the calcite cases. It contains the full
 accepted session and exact checkpoint, the model and engine identity,
 adapter and configuration hashes, property sources, and boundary policy.
 The sampler records time in seconds, a point every 100 ticks, and the saved
 endpoint. It retains up to 512 scheduled points. Species transport records
 each species inventory in moles. Wet-film capture records film water,
 airborne water, and water and energy residuals. Calcite records every 10
-ticks and tracks material inventories, temperature, and exchanged heat.
+ticks in the lumped chamber and every 10 seconds in the live transport case.
 
 Choose **Compare saved runs**, then **Browse A** and **Browse B** to select
 two records. **Next observation** cycles through shared measurements for
@@ -107,6 +107,75 @@ includes tick, time, record and checkpoint identities, the ledger in SI units,
 and a schematic geometry for the three compartments. Use `--operation inspect`
 without an output directory for JSON readback. Earlier history points are
 observations. Save at a selected tick to retain its exact restorable state.
+
+<a id="live-calcite-co-transport"></a>
+
+## Live calcite CO₂ transport
+
+The first live case releases measured CO₂ into one idealized vertical
+column in the maintained open-atmosphere solver. Its clean lower inlet,
+periodic sides, and upper vent give a uniform upward reference flow.
+The case uses the 730–780 °C segment of the pinned calcite ramp at the
+original 10 K/min. Material lost before 730 °C stays outside the live
+inventory. The remaining 120 s of the 420 s case follow the vent tail
+after release ends. The solid holds its end-of-window state during that tail.
+The existing conservative tracer channel carries dilute CO₂ in kg. The
+chemistry record identifies the scalar as CO₂ and shows amounts in moles.
+Reaction, buoyancy and thermal return are disabled.
+
+Build the maintained worker in a fresh local slot and select that
+executable with **Choose engine**, then enter the absolute path to
+`data/chemistry/calcite_live_v1.json` in **Open path**. **Run** stops at
+the accepted endpoint. **Save** and **Open path** preserve the exact
+native fields and cumulative vent receipts. Compare two live records to
+see released, held and vented CO₂, source mass, source temperature, and
+the mass residual on shared time axes.
+
+```sh
+make BUILD_DIR=build/calcite-live open-atmosphere-worker
+worker="$PWD/build/calcite-live/open-atmosphere/physics_sim_open_atmosphere_worker"
+python3 -B scripts/chemistry_run.py --library "$worker" \
+  --config data/chemistry/calcite_live_v1.json --steps 1901 --output /tmp/calcite-live-cut.json
+python3 -B scripts/chemistry_run.py --library "$worker" \
+  --resume /tmp/calcite-live-cut.json --steps 2299 --output /tmp/calcite-live-final.json
+```
+
+The worker lives in the checkout's build tree. Resume uses the same
+worker bytes and Python adapter identity. Local options are 8, 16 or
+32 vertical layers and a 0.1 or 0.05 s step. This is a passive transport
+qualification for the chosen geometry and operating point. Receiver
+kinetics and heat transfer still need independent measurements before
+they can be validated in live flow.
+
+## Measured CaO receiver
+
+Open `data/chemistry/calcite_receiver_v1.json` in **Open path**. The reference
+replay runs standalone with no native library. It follows dry CaO uptake at
+450 °C and 500 ppm CO₂ through 99 minutes. The live transport preset is a
+separate run. Use **Run**, **Save**, and **Compare saved runs** to see
+solid-mass uptake, the scaled outlet GC estimate, remaining CaO, and
+formed calcite. Samples are stored every minute and at the accepted endpoint.
+
+The GC amount scale is inferred at 21 minutes, then held fixed at the 39,
+60, and 99-minute checks against TG. Independent DSC and TPD measurements
+provide reaction enthalpy references. The two measurement regimes are
+recorded separately in provenance.
+[Uptake study](https://doi.org/10.1016/j.cej.2006.11.003)
+· [Calorimetry](https://doi.org/10.1039/C5EE03253A).
+
+```sh
+python3 -B scripts/chemistry_run.py \
+  --config data/chemistry/calcite_receiver_v1.json --steps 594 --output /tmp/calcite-receiver.json
+python3 -B scripts/chemistry_calcite_receiver.py \
+  --reference data/chemistry/calcite_receiver_v1.json \
+  --assess-live /tmp/calcite-live-cut.json --library "$worker" --output /tmp/calcite-admission.json
+```
+
+The assessment reads a passive live saved record with its exact native
+worker and reports the conditions at that endpoint. A blocked admission
+writes its evidence and exits with status 2. Live capture and heat return
+require a characterized receiver at compatible gas conditions and a
+measured thermal path into the source or preheat leg.
 
 ## Measured PMMA comparison
 

@@ -72,3 +72,62 @@ void chemistry_inspect_calcite(SessionText *font, SDL_Renderer *renderer,
                           250 + 45 * (int)(i % 7), color, rows[i]);
     }
 }
+
+void chemistry_inspect_live_calcite(SessionText *font, SDL_Renderer *renderer,
+                                    struct json_object *report)
+{
+    struct json_object *live = json_object_object_get(report, "calcite_live");
+    const SDL_Color ink = {220, 230, 240, 255};
+    char title[96];
+    snprintf(title, sizeof title, "Calcite live transport | t = %.6g s",
+             json_object_get_double(json_object_object_get(report, "time_s")));
+    session_text_draw(font, renderer, 2, 24, 203, ink, title);
+
+    static const struct {
+        const char *label;
+        const char *key;
+        const char *unit;
+        double scale;
+    } fields[] = {
+        {"CO2 released", "co2_created_mol", "µmol", 1e6},
+        {"CO2 in domain", "co2_retained_mol", "µmol", 1e6},
+        {"CO2 vented", "co2_vented_mol", "µmol", 1e6},
+        {"CO2 mass residual", "mass_residual_kg", "kg", 1},
+        {"Source solid mass", "source_solid_kg", "mg", 1e6},
+        {"Source temperature", "source_temperature_k", "K", 1},
+        {"Inlet speed", "bottom_inlet_m_s", "m/s", 1},
+        {"Vent speed", "top_outlet_m_s", "m/s", 1},
+    };
+    char rows[sizeof fields / sizeof fields[0]][96];
+    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; ++i) {
+        double value = json_object_get_double(json_object_object_get(live, fields[i].key));
+        snprintf(rows[i], sizeof rows[i], "%s  %.6g %s", fields[i].label,
+                 value * fields[i].scale, fields[i].unit);
+        session_text_draw(font, renderer, 2, 24 + 570 * (int)(i / 4),
+                          250 + 45 * (int)(i % 4), ink, rows[i]);
+    }
+}
+
+void chemistry_inspect_calcite_receiver(SessionText *font, SDL_Renderer *renderer,
+                                        struct json_object *report)
+{
+    struct json_object *receiver = json_object_object_get(report, "calcite_receiver");
+    const SDL_Color ink = {220, 230, 240, 255};
+    char title[128];
+    snprintf(title, sizeof title, "Measured CaO receiver | 450 C | 500 ppm CO2 | t = %.2f min",
+             json_object_get_double(json_object_object_get(report, "time_s")) / 60);
+    session_text_draw(font, renderer, 2, 24, 203, ink, title);
+    static const struct { const char *label; const char *key; } fields[] = {
+        {"CO2 captured by mass gain", "co2_captured_mol"},
+        {"CO2 captured by scaled outlet GC", "gc_inferred_captured_mol"},
+        {"CaO remaining", "cao_remaining_mol"},
+        {"Calcite formed", "calcite_formed_mol"},
+    };
+    char rows[sizeof fields / sizeof fields[0]][96];
+    for (size_t i = 0; i < sizeof fields / sizeof fields[0]; ++i) {
+        double value = json_object_get_double(json_object_object_get(receiver, fields[i].key));
+        snprintf(rows[i], sizeof rows[i], "%s  %.6g µmol", fields[i].label, value * 1e6);
+        session_text_draw(font, renderer, 2, 24, 250 + 45 * (int)i, ink, rows[i]);
+    }
+    session_text_draw(font, renderer, 2, 24, 465, ink, "Live capture and heat return await matched chamber evidence.");
+}

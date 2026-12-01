@@ -1,0 +1,172 @@
+{
+  "schema": "calcite-receiver-evidence/v1",
+  "uptake": {
+    "source": "https://doi.org/10.1016/j.cej.2006.11.003",
+    "figure_archive_sha256": "eeb10a28d1ad25a5ac9c679687d891733495fc7c1f91dcfe5e88bf6f92aaf0d4",
+    "figure_tg": 3,
+    "figure_gc": 4,
+    "temperature_k": 723.15,
+    "co2_ppm": 500,
+    "dry_gas": true,
+    "initial_sample_kg": 4e-05,
+    "cao_purity_fraction": [
+      0.96,
+      1.0
+    ],
+    "tg_conversion_by_min": [
+      [
+        0,
+        0
+      ],
+      [
+        3,
+        0.0046
+      ],
+      [
+        6,
+        0.0095
+      ],
+      [
+        12,
+        0.0164
+      ],
+      [
+        18,
+        0.0213
+      ],
+      [
+        21,
+        0.0232
+      ],
+      [
+        30,
+        0.0281
+      ],
+      [
+        39,
+        0.0321
+      ],
+      [
+        51,
+        0.0363
+      ],
+      [
+        60,
+        0.0392
+      ],
+      [
+        75,
+        0.0433
+      ],
+      [
+        90,
+        0.0471
+      ],
+      [
+        99,
+        0.0489
+      ]
+    ],
+    "gc_capture_by_min": [
+      [
+        0,
+        0.434
+      ],
+      [
+        2.12,
+        0.266
+      ],
+      [
+        4.25,
+        0.229
+      ],
+      [
+        6.65,
+        0.206
+      ],
+      [
+        8.72,
+        0.189
+      ],
+      [
+        11.14,
+        0.176
+      ],
+      [
+        13.27,
+        0.163
+      ],
+      [
+        15.63,
+        0.143
+      ],
+      [
+        17.78,
+        0.132
+      ],
+      [
+        20.15,
+        0.122
+      ],
+      [
+        22.24,
+        0.112
+      ],
+      [
+        26.82,
+        0.096
+      ],
+      [
+        31.29,
+        0.083
+      ],
+      [
+        40.33,
+        0.062
+      ],
+      [
+        51.48,
+        0.049
+      ],
+      [
+        60.46,
+        0.043
+      ],
+      [
+        71.86,
+        0.04
+      ],
+      [
+        80.59,
+        0.037
+      ],
+      [
+        89.64,
+        0.035
+      ],
+      [
+        99,
+        0.034
+      ]
+    ],
+    "gc_scale_anchor_min": 21,
+    "comparison_times_min": [
+      39,
+      60,
+      99
+    ],
+    "tg_digitization_resolution_fraction": 0.001,
+    "gc_digitization_resolution_fraction": 0.006
+  },
+  "calorimetry": {
+    "source": "https://doi.org/10.1039/C5EE03253A",
+    "table": 6,
+    "table_test_temperature_k": 873,
+    "dsc_enthalpy_j_mol": -157000,
+    "dsc_reported_uncertainty_j_mol": 5000,
+    "tpd_enthalpy_j_mol": -170000,
+    "tpd_reported_uncertainty_j_mol": 5000,
+    "literature_enthalpy_j_mol": -169000,
+    "literature_reported_uncertainty_j_mol": 4000
+  }
+}

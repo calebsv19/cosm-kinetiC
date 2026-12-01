@@ -10,4 +10,10 @@ void chemistry_inspect_capture(SessionText *font, SDL_Renderer *renderer,
 void chemistry_inspect_calcite(SessionText *font, SDL_Renderer *renderer,
                                struct json_object *report);
 
+void chemistry_inspect_live_calcite(SessionText *font, SDL_Renderer *renderer,
+                                    struct json_object *report);
+
+void chemistry_inspect_calcite_receiver(SessionText *font, SDL_Renderer *renderer,
+                                        struct json_object *report);
+
 #endif

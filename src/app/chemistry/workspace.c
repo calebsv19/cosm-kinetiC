@@ -43,12 +43,20 @@ static int interface_edge_x(struct json_object *edges, int edge, int cells) {
                        json_object_get_double(at(edges,cells)));
 }
 static long tick(ChemistryWorkspace *w) {return json_object_get_int64(get(get(w->session,"report"),"tick"));}
+static int run_batch(ChemistryWorkspace *w) {
+ struct json_object *report=get(w->session,"report");
+ struct json_object *bounded=get(report,"calcite_live");
+ if(!bounded) bounded=get(report,"calcite_receiver");
+ int remaining=json_object_get_int(get(bounded,"remaining_ticks"));
+ return bounded && remaining < 100 ? remaining : 100;
+}
 static bool launch(ChemistryWorkspace *w,const char *action,struct json_object *args,
                    const char *engine) {
  if(w->child) {json_object_put(args);return false;}
  bool inspect=strcmp(action,"inspect-record")==0 || strcmp(action,"inspect-pmma")==0;
  const char *schema=json_object_get_string(get(get(w->session,"config"),"schema"));
- bool local_model=schema && strcmp(schema,"calcite-chamber/v1")==0 &&
+ bool local_model=schema && (strcmp(schema,"calcite-chamber/v1")==0 ||
+                             strcmp(schema,"calcite-receiver-reference/v1")==0) &&
                   get(args,"session") != NULL;
  /* Open dispatches the schema in the worker. The calcite adapter needs no dylib. */
  if(!inspect && !local_model && strcmp(action,"open")!=0 && (!engine || !engine[0] || access(engine,R_OK)!=0)) {
@@ -246,8 +254,8 @@ static void action(void *user,uint64_t key) {
   return;
  }
  if(key==1) create(w);
- else if(key==2 && w->session) w->play=true;
- else if(key==4 && w->session) {struct json_object *a=with_session(w);json_object_object_add(a,"steps",json_object_new_int(1));launch_accepted(w,"advance",a);}
+ else if(key==2 && w->session && run_batch(w)>0) w->play=true;
+ else if(key==4 && w->session && run_batch(w)>0) {struct json_object *a=with_session(w);json_object_object_add(a,"steps",json_object_new_int(1));launch_accepted(w,"advance",a);}
  else if(key==5 && w->session) {++w->token;w->play=false;launch_accepted(w,"reset",with_session(w));}
  else if(key==6 && w->session) {
   w->play=false;struct json_object *a=with_session(w);snprintf(w->saved,sizeof w->saved,"%s/experiment-%ld-%u.json",w->root,(long)getpid(),w->serial+1);put(a,"path",w->saved);launch_accepted(w,"save",a);
@@ -396,11 +404,13 @@ enum HistorySmokeStage {
  HISTORY_COMPARE, HISTORY_LOAD_A, HISTORY_LOAD_B, HISTORY_SELECT_AXIS, HISTORY_PROOF
 };
 
-static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage, bool calcite)
+static bool history_smoke(ChemistryWorkspace *w, enum HistorySmokeStage *stage,
+                          bool calcite, bool live, bool receiver)
 {
- const long final_tick=calcite ? 901 : 301;
- const char *first_axis=calcite ? "co2_created_mol" : "total:A";
- const char *second_axis=calcite ? "co2_consumed_mol" : "total:B";
+ const long final_tick=live ? 1901 : calcite && !receiver ? 901 : 301;
+ const char *first_axis=receiver ? "co2_captured_mol" : calcite ? "co2_created_mol" : "total:A";
+ const char *second_axis=receiver ? "gc_inferred_captured_mol" : live ? "co2_vented_mol" :
+                         calcite ? "co2_consumed_mol" : "total:B";
  switch(*stage) {
  case HISTORY_CREATE:
   if(!w->ui.host.observed.presentable) return false;
@@ -516,7 +526,10 @@ static bool pmma_smoke(ChemistryWorkspace *w,int *stage,struct json_object *proo
 
 static int run_workspace(const char *root,bool show_presets) {
  const char *smoke=getenv("PHYSICS_SIM_CHEMISTRY_PRESET_TEST");
- bool calcite_test=show_presets && smoke && strcmp(smoke,"calcite")==0;
+ bool live_calcite_test=show_presets && smoke && strcmp(smoke,"calcite-live")==0;
+ bool receiver_test=show_presets && smoke && strcmp(smoke,"calcite-receiver")==0;
+ bool calcite_test=receiver_test || live_calcite_test ||
+                   (show_presets && smoke && strcmp(smoke,"calcite")==0);
  bool history_test=calcite_test || (show_presets && smoke && strcmp(smoke,"history")==0);
  bool pmma_test=show_presets && smoke && strcmp(smoke,"pmma")==0;
  bool preset_test=show_presets && smoke && !history_test && !pmma_test;
@@ -579,7 +592,15 @@ static int run_workspace(const char *root,bool show_presets) {
   }
   poll_job(&w);if(tick(&w)>max_tick) max_tick=tick(&w);
   if(!w.child && w.pending) {int pending=w.pending;w.pending=0;action(&w,(uint64_t)pending);}
-  if(w.play && !w.child) {struct json_object *a=with_session(&w);json_object_object_add(a,"steps",json_object_new_int(100));if(!launch_accepted(&w,"advance",a)) w.play=false;}
+  if(w.play && !w.child) {
+   int steps=run_batch(&w);
+   if(steps<=0) w.play=false;
+   else {
+    struct json_object *a=with_session(&w);
+    json_object_object_add(a,"steps",json_object_new_int(steps));
+    if(!launch_accepted(&w,"advance",a)) w.play=false;
+   }
+  }
   int width,height;SDL_GetWindowSize(window,&width,&height);SDL_RenderSetLogicalSize(r,width,height);
   if(w.ui.host.observed.presentable) session_text_refresh(&font,r,window);
   physics_sim_ui_host_collect(&w.ui.host);
@@ -600,7 +621,7 @@ static int run_workspace(const char *root,bool show_presets) {
   struct json_object *stefan=get(get(w.session,"report"),"stefan");
   struct json_object *droplet_carrier=get(get(w.session,"report"),"droplet_carrier");
   label(&font,r,24,16,show_presets?"Chemistry Experiments":droplet_carrier?"Chemistry experiment | droplets coupled to solved moist gas":stefan?"Chemistry experiment | compressible vapor and a phase-changing interface":capillary?"Chemistry experiment | two-fluid capillary-gravity interface":pressure_surface?"Chemistry experiment | dynamic gas pressure and deforming surface":hydraulic?"Chemistry experiment | moving surfaces with solved liquid momentum":channel_flow?"Chemistry experiment | moving water interface with solved channel flow":water_interface?"Chemistry experiment | moving planar water interface":water?"Chemistry experiment | finite water evaporation and condensation":get(get(w.session,"report"),"phase")?"Chemistry experiment | finite oxygen gas/water partition, isothermal":get(get(w.session,"report"),"aqueous")?"Chemistry experiment | conditional aqueous glucose, isothermal":"Chemistry experiment | synthetic reaction, transport and thermal models");
-  button(&w,&font,1,24,50,140,"Apply / New",true);button(&w,&font,2,174,50,90,"Run",w.session&&!w.child);button(&w,&font,3,274,50,90,"Pause",true);button(&w,&font,4,374,50,90,"Step",w.session&&!w.child);button(&w,&font,5,474,50,90,"Reset",w.session!=NULL);button(&w,&font,6,574,50,100,"Save",w.session&&!w.child);button(&w,&font,7,684,50,100,"Open path",true);
+  button(&w,&font,1,24,50,140,"Apply / New",true);button(&w,&font,2,174,50,90,"Run",w.session&&!w.child&&run_batch(&w)>0);button(&w,&font,3,274,50,90,"Pause",true);button(&w,&font,4,374,50,90,"Step",w.session&&!w.child&&run_batch(&w)>0);button(&w,&font,5,474,50,90,"Reset",w.session!=NULL);button(&w,&font,6,574,50,100,"Save",w.session&&!w.child);button(&w,&font,7,684,50,100,"Open path",true);
   if(!show_presets || w.presets.selected==CHEMISTRY_TRANSPORT) {
   button(&w,&font,10,24,98,100,"Dimension",!w.child);button(&w,&font,11,134,98,70,"D +",!w.child);button(&w,&font,12,214,98,70,"D -",!w.child);button(&w,&font,13,294,98,70,"u +",!w.child);button(&w,&font,14,374,98,70,"u -",!w.child);button(&w,&font,15,454,98,80,"dt x2",!w.child);button(&w,&font,16,544,98,80,"dt /2",!w.child);button(&w,&font,17,634,98,80,"rate +",!w.child);button(&w,&font,18,724,98,80,"rate -",!w.child);
   char line[512];snprintf(line,sizeof line,"Draft: Species transport | %dD | D %.4g m2/s | u %.4g m/s | dt %.5g s | reaction multiplier %.2g",w.dimensions,w.diffusion,w.speed,w.dt,w.rate);label(&font,r,24,142,line);
@@ -608,7 +629,11 @@ static int run_workspace(const char *root,bool show_presets) {
   if(show_presets) chemistry_presets_draw(&w.presets,&w.ui,&font,r);
   struct json_object *report=get(w.session,"report"),*config=get(w.session,"config"),*n=get(config,"n");
   struct json_object *calcite=get(report,"calcite_chamber");
-  if(calcite) {
+  if(get(report,"calcite_live")) {
+   chemistry_inspect_live_calcite(&font,r,report);
+  } else if(get(report,"calcite_receiver")) {
+   chemistry_inspect_calcite_receiver(&font,r,report);
+  } else if(calcite) {
    chemistry_inspect_calcite(&font,r,report);
   } else {
    button(&w,&font,20,24,200,150,"Next species",true);
@@ -799,8 +824,8 @@ static int run_workspace(const char *root,bool show_presets) {
    }
   }
   if(history_test) {
-   if(history_smoke(&w,&history_stage,calcite_test)) w.quit=true;
-   if(now-begin>60000) {
+   if(history_smoke(&w,&history_stage,calcite_test,live_calcite_test,receiver_test)) w.quit=true;
+   if(now-begin>(live_calcite_test ? 120000u : 60000u)) {
     fprintf(stderr,"History smoke stage %d tick %ld: %s\n",history_stage,tick(&w),w.message);
     result=1;
     w.quit=true;

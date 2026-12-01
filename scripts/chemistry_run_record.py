@@ -12,6 +12,8 @@ CALCITE_CADENCE = 10
 MAX_SCHEDULED = 512
 TRANSPORT = "rc2/v1"
 FILM = "rc7-resolved-film-capture/v1"
+LIVE_CALCITE = "calcite-live-transport/v1"
+CALCITE_RECEIVER = "calcite-receiver-reference/v1"
 
 FILM_SERIES = [
     ("film_mass", "Film water", "kg", "wall_film", "liquid_kg"),
@@ -38,11 +40,37 @@ CALCITE_SERIES = [
 ]
 
 
+LIVE_CALCITE_SERIES = [
+    ("co2_created_mol", "CO2 released", "mol"),
+    ("co2_vented_mol", "CO2 vented", "mol"),
+    ("co2_retained_mol", "CO2 in live domain", "mol"),
+    ("source_solid_kg", "Source solid mass", "kg"),
+    ("source_temperature_k", "Source temperature", "K"),
+    ("mass_residual_kg", "CO2 mass residual", "kg"),
+]
+
+
+CALCITE_RECEIVER_SERIES = [
+    ("co2_captured_mol", "CO2 captured by solid mass gain", "mol"),
+    ("gc_inferred_captured_mol", "CO2 captured by scaled outlet GC", "mol"),
+    ("outlet_capture_fraction", "Outlet CO2 removal fraction", "1"),
+    ("cao_remaining_mol", "CaO remaining", "mol"),
+    ("calcite_formed_mol", "Calcite formed", "mol"),
+    ("solid_mass_kg", "Receiver solid mass", "kg"),
+]
+
+
 def supported(config):
-    return config["schema"] in (TRANSPORT, FILM, CALCITE)
+    return config["schema"] in (TRANSPORT, FILM, CALCITE, LIVE_CALCITE, CALCITE_RECEIVER)
 
 
 def series(config):
+    if config["schema"] == CALCITE_RECEIVER:
+        return [{"id": key, "label": label, "unit": unit}
+                for key, label, unit in CALCITE_RECEIVER_SERIES]
+    if config["schema"] == LIVE_CALCITE:
+        return [{"id": key, "label": label, "unit": unit}
+                for key, label, unit in LIVE_CALCITE_SERIES]
     if config["schema"] == CALCITE:
         return [{"id": key, "label": label, "unit": unit}
                 for key, label, unit in CALCITE_SERIES]
@@ -62,6 +90,10 @@ def sample(config, report):
         if len(species) != len(totals):
             raise ValueError("species observation count")
         values = {"total:" + item["id"]: value for item, value in zip(species, totals)}
+    elif config["schema"] == CALCITE_RECEIVER:
+        values = {key: report["calcite_receiver"][key] for key, _, _ in CALCITE_RECEIVER_SERIES}
+    elif config["schema"] == LIVE_CALCITE:
+        values = {key: report["calcite_live"][key] for key, _, _ in LIVE_CALCITE_SERIES}
     elif config["schema"] == CALCITE:
         values = {key: report["calcite_chamber"][key] for key, _, _ in CALCITE_SERIES}
     elif config["schema"] == FILM:
@@ -72,6 +104,10 @@ def sample(config, report):
 
 
 def cadence(config):
+    if config["schema"] == CALCITE_RECEIVER:
+        return 6
+    if config["schema"] == LIVE_CALCITE:
+        return round(10 / config["dt_s"])
     return CALCITE_CADENCE if config["schema"] == CALCITE else CADENCE
 
 
@@ -110,6 +146,20 @@ def provenance(session, adapter_sha256=None):
         properties = ["Synthetic mechanism and transport inputs from configuration"]
         boundaries = {"axes_xyz": config["boundary"], "codes": {"0": "periodic", "1": "sealed"},
                       "external_exchange": False}
+    elif config["schema"] == CALCITE_RECEIVER:
+        adapter_sha256 = identity["adapter"]
+        properties = ["Dry CaO TG and outlet GC: https://doi.org/10.1016/j.cej.2006.11.003 Figures 3 and 4",
+                      "Independent carbonation enthalpy: https://doi.org/10.1039/C5EE03253A Table 6",
+                      "Receiver evidence SHA-256: " + config["evidence_sha256"]]
+        boundaries = {"chamber": "Isothermal dry CaO, 450 C, 500 ppm CO2",
+                      "controls": "measured receiver reference", "spatial_flow_solved": False}
+    elif config["schema"] == LIVE_CALCITE:
+        adapter_sha256 = identity["adapter"]
+        properties = ["Measured calcite TG: https://doi.org/10.1007/s10973-013-3072-9 Figure 17",
+                      "Measured source SHA-256: " + config["measurement_sha256"],
+                      "CO2 is a dilute passive scalar. Release window: 730–780 °C."]
+        boundaries = {"chamber": "Periodic sides, clean lower inlet, upper vent",
+                      "controls": "passive live transport", "spatial_flow_solved": True}
     elif config["schema"] == CALCITE:
         adapter_sha256 = identity["adapter"]
         properties = ["Calcite TG and calibrated CO2 FTIR: https://doi.org/10.1007/s10973-013-3072-9 Figure 17",
