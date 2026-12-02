@@ -103,10 +103,15 @@ def execution_descriptors():
 def worker_execution(repo, worker):
     """Hold a selected worker subtree across hashing, execution and acceptance."""
     repo=repo.resolve();worker=Path(os.path.abspath(worker))
-    no_symlinks(worker,repo)
-    if (repo/'coupling_payload.json').is_file():
-        from package_runtime import execution
-        with execution(repo,worker) as descriptors:
+    if repo.name == 'Resources' and repo.parent.name == 'Contents' and repo.parent.parent.suffix == '.app':
+        from package_runtime import desktop_execution as package_scope
+    else:
+        no_symlinks(worker,repo)
+        package_scope = None
+        if (repo/'coupling_payload.json').is_file():
+            from package_runtime import execution as package_scope
+    if package_scope:
+        with package_scope(repo,worker) as descriptors:
             token=_EXECUTION_FDS.set(descriptors)
             try:yield worker
             finally:_EXECUTION_FDS.reset(token)

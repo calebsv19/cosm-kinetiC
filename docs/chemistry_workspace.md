@@ -561,3 +561,24 @@ and exchanges gas and its energy at a prescribed rate. Its workspace
 readout shows peak pressure and temperature, and the saved report contains
 zone-specific pressure and oxidation extents. Solid species slices show
 moles per chamber volume.
+
+## macOS desktop Chemistry runtime
+
+The standard app resolves its helper and presets under `Contents/Resources`.
+Choose a controlled passive or capture preset from `data/chemistry` there.
+The default transport selection dispatches those configurations to the sealed
+open-atmosphere executable in `Contents/MacOS`. Species transport and wet-film
+capture use the bundled transport and water-enabled phase libraries. Main Edit
+continues to use its development checkout and selected engines.
+
+Standard Chemistry requires a same-architecture Python 3 runtime with
+`ctypes`, `os.waitid`, and the `WNOWAIT` process-observation flag. It uses
+the Python standard library. Set `PHYSICS_SIM_CHEMISTRY_PYTHON` to the absolute
+interpreter path to select one explicitly. The launcher also checks the current
+PATH, the python.org framework, and conventional package-manager locations.
+The launcher self-test reports an unavailable runtime or missing bundle resource.
+The remainder of the desktop can launch without this interpreter.
+
+Opening an existing numerical run checks its original engine, adapter and input
+identities. A different signed worker or adapter can still inspect the saved
+observations. Continuing that run requires the matching producer and inputs.

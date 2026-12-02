@@ -100,6 +100,19 @@ class AppStage(unittest.TestCase):
         self.assertFalse((self.root / self.app.name).exists())
         self.assertEqual(inventory(self.app), self.before)
 
+    def test_chemistry_helper_requires_signed_embedded_worker(self):
+        helper = self.app / 'Contents/Resources/scripts/chemistry_workspace.py'
+        helper.parent.mkdir(parents=True)
+        helper.write_text('# fixture')
+        with self.assertRaisesRegex(ValueError, 'physics_sim_open_atmosphere_worker'):
+            self.run_stage()
+        worker = self.app / 'Contents/MacOS/physics_sim_open_atmosphere_worker'
+        worker.write_bytes(b'embedded worker')
+        self.run_stage(identity='Developer ID: Fixture Owner')
+        command, = [row for row in self.commands() if row[-1].endswith('/' + worker.name)]
+        self.assertIn('runtime', command)
+        self.assertIn('--timestamp', command)
+
     def test_developer_id_flags_preserve_argument_boundaries(self):
         self.run_stage(identity='Developer ID: Fixture Owner')
         commands = self.commands()

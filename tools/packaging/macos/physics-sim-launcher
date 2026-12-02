@@ -164,7 +164,46 @@ if [ -f "$MOLTENVK_DYLIB" ] && { [ -z "${VK_ICD_FILENAMES:-}" ] || [ -z "${VK_DR
     fi
 fi
 
+# Main Edit keeps its source helper and explicitly selected development engines.
+# A standard installation takes both helper and engines from its own bundle.
+if [ "$PACKAGE_PROFILE" != main-edit ]; then
+    export PHYSICS_SIM_CHEMISTRY_HELPER="$RES_DIR/scripts/chemistry_workspace.py"
+    export PHYSICS_SIM_CHEMISTRY_TRANSPORT_LIBRARY="${PHYSICS_SIM_CHEMISTRY_TRANSPORT_LIBRARY:-${PHYSICS_SIM_CHEMISTRY_LIBRARY:-$APP_CONTENTS_DIR/Frameworks/transport.dylib}}"
+    export PHYSICS_SIM_CHEMISTRY_PHASE_LIBRARY="${PHYSICS_SIM_CHEMISTRY_PHASE_LIBRARY:-${PHYSICS_SIM_CHEMISTRY_LIBRARY:-$APP_CONTENTS_DIR/Frameworks/phase.dylib}}"
+    export PHYSICS_SIM_PACKAGE_RUNTIME_ROOT="${PHYSICS_SIM_PACKAGE_RUNTIME_ROOT:-$RUNTIME_DIR/data/runtime/chemistry-worker}"
+    export PHYSICS_SIM_EXPERIMENT_ROOT="${PHYSICS_SIM_EXPERIMENT_ROOT:-$RUNTIME_DIR/data/experiments}"
+    compatible_python() {
+        [ -x "$1" ] && "$1" -IB -c 'import ctypes, os, sys
+assert all(hasattr(os, name) for name in ("waitid", "P_PID", "WEXITED", "WNOHANG", "WNOWAIT"))
+ctypes.CDLL(sys.argv[1])' "$APP_CONTENTS_DIR/Frameworks/transport.dylib" >/dev/null 2>&1
+    }
+    selected_python=""
+    if [ -n "${PHYSICS_SIM_CHEMISTRY_PYTHON:-}" ]; then
+        case "$PHYSICS_SIM_CHEMISTRY_PYTHON" in
+            /*) if compatible_python "$PHYSICS_SIM_CHEMISTRY_PYTHON"; then selected_python="$PHYSICS_SIM_CHEMISTRY_PYTHON"; fi ;;
+        esac
+    else
+        for candidate in "$(command -v python3 || true)" /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+            if [ "$candidate" != /usr/bin/python3 ] && compatible_python "$candidate"; then
+                selected_python="$candidate"
+                break
+            fi
+        done
+    fi
+    export PHYSICS_SIM_CHEMISTRY_PYTHON="$selected_python"
+fi
+
 if [ "${1:-}" = "--self-test" ]; then
+    for resource in scripts/chemistry_workspace.py scripts/chemistry_run.py data/chemistry/calcite_controlled_passive_v1.json data/chemistry/calcite_controlled_capture_v1.json data/chemistry/resolved_film_capture_v1.json; do
+        [ -f "$RES_DIR/$resource" ] || launcher_hold "Missing bundled Chemistry resource: $resource"
+    done
+    for engine in transport phase; do
+        [ -f "$APP_CONTENTS_DIR/Frameworks/$engine.dylib" ] || launcher_hold "Missing bundled Chemistry engine: $engine"
+    done
+    [ -x "$SCRIPT_DIR/physics_sim_open_atmosphere_worker" ] || launcher_hold "Missing bundled open-atmosphere worker"
+    if [ "$PACKAGE_PROFILE" != main-edit ] && [ -z "$PHYSICS_SIM_CHEMISTRY_PYTHON" ]; then
+        launcher_hold "Chemistry needs a compatible Python with ctypes and waitid. Set PHYSICS_SIM_CHEMISTRY_PYTHON."
+    fi
     [ -x "$SCRIPT_DIR/physics-sim-bin" ] || { printf '%s\n' "missing: physics-sim-bin" >&2; exit 1; }
     [ -f "$APP_CONTENTS_DIR/Info.plist" ] || { printf '%s\n' "missing: Info.plist" >&2; exit 1; }
     [ -f "$RUNTIME_DIR/config/app.json" ] || { printf '%s\n' "missing: config/app.json" >&2; exit 1; }

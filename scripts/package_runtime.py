@@ -4,6 +4,8 @@ import fcntl
 import hashlib
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 MANIFEST = 'coupling_payload.json'
@@ -38,6 +40,43 @@ def execution(root, worker):
     name = str(worker.relative_to(root))
     if name not in manifest['workers'].values() or name not in manifest['files']:
         raise ValueError('Worker is not declared by this package')
+    with execution_lock(root) as descriptors:
+        yield descriptors
+        if verify(root) != manifest:
+            raise ValueError('Package inventory changed during execution')
+
+
+def desktop_bundle(repo):
+    if (sys.platform == 'darwin' and repo == Path(__file__).resolve().parents[1]
+            and repo.name == 'Resources' and repo.parent.name == 'Contents'
+            and repo.parent.parent.suffix == '.app'):
+        return repo.parent.parent
+    return None
+
+
+@contextmanager
+def desktop_execution(root, worker):
+    app = desktop_bundle(root)
+    if app is None or worker != app / 'Contents/MacOS/physics_sim_open_atmosphere_worker':
+        raise ValueError('Select the open-atmosphere worker sealed in this desktop bundle')
+    if worker.resolve(strict=True) != worker or not worker.is_file() or not os.access(worker, os.X_OK):
+        raise ValueError('Bundled open-atmosphere worker must be a regular executable')
+    external(app, os.environ['PHYSICS_SIM_EXPERIMENT_ROOT'])
+    def verify_signature():
+        result = subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)],
+                                capture_output=True, text=True)
+        if result.returncode:
+            raise ValueError('Bundled Chemistry signature verification failed: ' + result.stderr.strip())
+
+
+    with execution_lock(app) as descriptors:
+        verify_signature()
+        yield descriptors
+        verify_signature()
+
+
+@contextmanager
+def execution_lock(root):
     value = os.environ.get('PHYSICS_SIM_PACKAGE_RUNTIME_ROOT')
     if not value or not Path(value).is_absolute():
         raise ValueError('Set an absolute PHYSICS_SIM_PACKAGE_RUNTIME_ROOT outside the package')
@@ -47,7 +86,5 @@ def execution(root, worker):
     try:
         fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
         yield (fd,)
-        if verify(root) != manifest:
-            raise ValueError('Package inventory changed during execution')
     finally:
         os.close(fd)

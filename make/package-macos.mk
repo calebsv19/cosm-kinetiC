@@ -17,7 +17,7 @@ package-desktop-refresh-authority:
 	fi
 	@echo "Desktop refresh authority: canonical clean main, one worktree, no running app"
 
-package-desktop: $(PACKAGE_SOURCE_BIN) physics_sim_session_worker
+package-desktop: $(PACKAGE_SOURCE_BIN) physics_sim_session_worker open-atmosphere-worker
 	@echo "Preparing desktop package..."
 	@python3 -B scripts/package_outputs.py --root "$(DIST_DIR)" --directory "$(PACKAGE_APP_DIR)" --declare
 	@mkdir -p "$(PACKAGE_MACOS_DIR)" "$(PACKAGE_RESOURCES_DIR)" "$(PACKAGE_FRAMEWORKS_DIR)"
@@ -32,6 +32,9 @@ package-desktop: $(PACKAGE_SOURCE_BIN) physics_sim_session_worker
 	@/usr/libexec/PlistBuddy -c "Add :PhysicsSimBuildLabel string $(PACKAGE_BUILD_LABEL)" "$(PACKAGE_CONTENTS_DIR)/Info.plist"
 	@cp "$(PACKAGE_SOURCE_BIN)" "$(PACKAGE_MACOS_DIR)/physics-sim-bin"
 	@cp "$(SESSION_WORKER_BIN)" "$(PACKAGE_MACOS_DIR)/physics_sim_session_worker"
+	@cp "$(OPEN_ATMOSPHERE3D_WORKER)" "$(PACKAGE_MACOS_DIR)/physics_sim_open_atmosphere_worker"
+	@PACKAGE_DEP_SEARCH_ROOTS="$(TARGET_DEP_SEARCH_ROOTS)" "$(PACKAGE_DYLIB_BUNDLER)" "$(PACKAGE_MACOS_DIR)/physics_sim_open_atmosphere_worker" "$(PACKAGE_FRAMEWORKS_DIR)"
+	@python3 -B tools/packaging/stage_macos_chemistry.py "$(PACKAGE_CONTENTS_DIR)" "$(TARGET_ARCH)"
 	@mkdir -p "$(PACKAGE_RESOURCES_DIR)/scripts/agent_session"
 	@cp scripts/physics_sim_session.py "$(PACKAGE_RESOURCES_DIR)/scripts/"
 	@cp scripts/agent_session/*.py "$(PACKAGE_RESOURCES_DIR)/scripts/agent_session/"
@@ -62,6 +65,7 @@ package-desktop: $(PACKAGE_SOURCE_BIN) physics_sim_session_worker
 		-exec /usr/bin/codesign --force --sign "$(PACKAGE_ADHOC_SIGN_IDENTITY)" --timestamp=none {} \;
 	@/usr/bin/codesign --force --sign "$(PACKAGE_ADHOC_SIGN_IDENTITY)" --timestamp=none "$(PACKAGE_MACOS_DIR)/physics-sim-bin"
 	@/usr/bin/codesign --force --sign "$(PACKAGE_ADHOC_SIGN_IDENTITY)" --timestamp=none "$(PACKAGE_MACOS_DIR)/physics_sim_session_worker"
+	@/usr/bin/codesign --force --sign "$(PACKAGE_ADHOC_SIGN_IDENTITY)" --timestamp=none "$(PACKAGE_MACOS_DIR)/physics_sim_open_atmosphere_worker"
 	@/usr/bin/codesign --force --sign "$(PACKAGE_ADHOC_SIGN_IDENTITY)" --timestamp=none "$(PACKAGE_MACOS_DIR)/physics-sim-launcher"
 	@if [ "$(PACKAGE_EMBED_BUILD_IDENTITY)" = "1" ]; then \
 		python3 "$(MEW1_TOOL)" write-identity \
@@ -120,6 +124,7 @@ _package-desktop-proof:
 		"$(PACKAGE_MACOS_DIR)/physics-sim-launcher" --self-test; result=$$?; \
 	echo "package-desktop self-test evidence retained: $$support"; \
 	exit "$$result"
+	@python3 -B tools/packaging/validate_macos_chemistry.py --app "$(PACKAGE_APP_DIR)" --output-root "$(PACKAGE_PROOF_DIR)/chemistry"
 	@echo "package-desktop-self-test passed."
 
 package-desktop-copy-desktop: package-desktop-refresh-authority package-desktop

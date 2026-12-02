@@ -74,10 +74,26 @@ static bool launch(ChemistryWorkspace *w,const char *action,struct json_object *
  if(f) {ok=fputs(json_object_to_json_string_ext(req,JSON_C_TO_STRING_PLAIN),f)>=0;if(fclose(f)) ok=false;}
  json_object_put(req);
  if(!ok) {snprintf(w->message,sizeof w->message,"Could not create request");return false;}
- char script[1200];snprintf(script,sizeof script,"%s/scripts/chemistry_workspace.py",PHYSICS_SIM_REPO_ROOT);
+ const char *script=getenv("PHYSICS_SIM_CHEMISTRY_HELPER");
+ bool packaged=script!=NULL;
+ if(!script) script=PHYSICS_SIM_REPO_ROOT "/scripts/chemistry_workspace.py";
+ const char *python=getenv("PHYSICS_SIM_CHEMISTRY_PYTHON");
+ if(!python) python="python3";
+ if(!*python || access(script,R_OK)!=0) {
+  unlink(w->input);
+  snprintf(w->message,sizeof w->message,"%s",!*python
+   ? "Chemistry needs compatible Python. Set PHYSICS_SIM_CHEMISTRY_PYTHON (see Chemistry guide)."
+   : "Missing Chemistry helper. Check the desktop package.");
+  return false;
+ }
  if(!engine) engine="";
- char *argv[]={"python3","-B",script,"--library",(char *)engine,"--input",w->input,"--output",w->output,NULL};
- int code=posix_spawnp(&w->child,"python3",NULL,NULL,argv,environ);w->submitted=w->token;
+ char *args_tail[]={"-B",(char *)script,"--library",(char *)engine,
+                    "--input",w->input,"--output",w->output,NULL};
+ char *argv[12]={(char *)python};
+ size_t offset=1;
+ if(packaged) {argv[offset++]="-E";argv[offset++]="-s";}
+ memcpy(argv+offset,args_tail,sizeof args_tail);
+ int code=posix_spawnp(&w->child,python,NULL,NULL,argv,environ);w->submitted=w->token;
  snprintf(w->submitted_engine,sizeof w->submitted_engine,"%s",engine);
  if(code) {w->child=0;unlink(w->input);snprintf(w->message,sizeof w->message,"Worker launch failed: %d",code);return false;}
  snprintf(w->message,sizeof w->message,"%s pending",action);return true;

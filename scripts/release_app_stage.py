@@ -19,9 +19,16 @@ from release_notary import accepted_binding
 BINARIES = ('physics-sim-bin', 'physics_sim_session_worker', 'physics-sim-launcher')
 
 
+def binaries(rows):
+    if ('Contents/Resources/scripts/chemistry_workspace.py' in rows or
+            'Contents/MacOS/physics_sim_open_atmosphere_worker' in rows):
+        return (*BINARIES[:-1], 'physics_sim_open_atmosphere_worker', BINARIES[-1])
+    return BINARIES
+
+
 def admit(source, bundle_id):
     rows = check_bundle(source, bundle_id)
-    for name in BINARIES:
+    for name in binaries(rows):
         relative = 'Contents/MacOS/' + name
         if rows.get(relative, {}).get('kind') != 'file':
             raise ValueError('Release stage requires regular binary: ' + name)
@@ -63,7 +70,7 @@ def assemble(repo, source, bundle_id, phase, tool, identity, assignments, notary
     targets = [name for name, row in sorted(before.items())
                if name.startswith('Contents/Frameworks/')
                and name.endswith('.dylib') and row['kind'] == 'file']
-    targets += ['Contents/MacOS/' + name for name in BINARIES]
+    targets += ['Contents/MacOS/' + name for name in binaries(before)]
     if phase == 'sign':
         for index, name in enumerate(targets + ['.']):
             flags = ['--timestamp=none'] if identity == '-' else ['--timestamp']
