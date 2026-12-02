@@ -214,7 +214,7 @@ new render; native Fire/gas/clock executables are not invoked. The observation
 records the accepted checkpoint, project identity, render request and tool hash.
 Rendering checks that the physical journal and renderer bytes remain unchanged.
 
-For a saved project produced on the Linux PC, the [heat campaign operator](../../../bin/fire_fluid_campaign/scene_heat_pc.md) passes the trusted Mac Growth checkout as `--observer-growth-root` during local rendering. This option selects exporter code only. The journal and its original Linux producer binding stay intact.
+For a saved project produced on the Linux PC, follow the heat campaign operator guide at `bin/fire_fluid_campaign/scene_heat_pc.md` from the CodeWork workspace root. Its local render command selects the trusted Mac Growth checkout for the exporter. The equivalent reader option is `--observer-growth-root`. The journal and its original Linux producer binding stay intact.
 
 ## Verification
 

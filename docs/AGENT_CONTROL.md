@@ -122,7 +122,7 @@ Report the surface you inspected. Read these files in the selected checkout:
 | Which desktop release is public? | Use the approved publication record and its public readback for the selected platform. |
 | Which worker is registered or running? | Use Registry readback for the registered package. Use the selected host’s runtime evidence for a claim about what is loaded. |
 
-In the CodeWork workspace, follow the [Registry guide to operational data and loaded state](../../../production_registry/README.md#source-data-and-loaded-state) to locate the active Registry and identify the evidence for a running worker.
+From the CodeWork workspace root, open `production_registry/README.md` and follow “Source, data and loaded state” to locate the active Registry and identify the evidence for a running worker.
 
 A local headless run establishes source-checkout behavior. Public desktop
 packages and internal worker packages have separate release evidence. Worker
